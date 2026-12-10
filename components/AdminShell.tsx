@@ -22,6 +22,7 @@ const ITEMS: Item[] = [
   { label: 'Providers', icon: Server, href: '/admin/providers', perm: 'providers:manage' },
   { label: 'Provider Health', icon: Activity, href: '/admin/provider-health', perm: 'providers:read' },
   { label: 'Services', icon: Layers, href: '/admin/services', perm: 'providers:read' },
+  { label: 'Custom Catalog', icon: Globe2, href: '/admin/custom-catalog', perm: 'providers:manage' },
   { label: 'Countries', icon: Globe2, href: '/admin/countries', perm: 'providers:read' },
   { label: 'Pricing', icon: BadgeDollarSign, href: '/admin/pricing', perm: 'payments:settings' },
   { label: 'Landing Page', icon: LayoutTemplate, href: '/admin/landing', perm: 'payments:settings' },
@@ -32,7 +33,7 @@ const ITEMS: Item[] = [
   { label: 'Audit Logs', icon: FileClock, href: '/admin/audit', perm: 'risk:manage' },
   { label: 'Settings', icon: Settings, href: '/admin/settings', perm: 'risk:manage' },
 ];
-const TITLES: Record<string, string> = { '/admin/users': 'Users', '/admin/orders': 'Orders', '/admin/providers': 'Providers', '/admin/services': 'Services', '/admin/countries': 'Countries', '/admin/pricing': 'Pricing', '/admin/landing': 'Landing Page', '/admin/wallets': 'Wallets', '/admin/referrals': 'Referrals', '/admin/audit': 'Audit Logs', '/admin/settings': 'Settings', '/admin/payments': 'Payment Methods', '/admin/deposit-policy': 'Deposit Policy', '/admin/deposits': 'Deposit Review', '/admin/reconciliation': 'Payment Reconciliation', '/admin/support': 'Support Inbox', '/admin/reports': 'Reports', '/admin/risk': 'Risk & Limits', '/admin/provider-health': 'Provider Health' };
+const TITLES: Record<string, string> = { '/admin/users': 'Users', '/admin/orders': 'Orders', '/admin/providers': 'Providers', '/admin/services': 'Services', '/admin/countries': 'Countries', '/admin/pricing': 'Pricing', '/admin/landing': 'Landing Page', '/admin/wallets': 'Wallets', '/admin/referrals': 'Referrals', '/admin/audit': 'Audit Logs', '/admin/settings': 'Settings', '/admin/payments': 'Payment Methods', '/admin/deposit-policy': 'Deposit Policy', '/admin/deposits': 'Deposit Review', '/admin/reconciliation': 'Payment Reconciliation', '/admin/support': 'Support Inbox', '/admin/reports': 'Reports', '/admin/risk': 'Risk & Limits', '/admin/provider-health': 'Provider Health', '/admin/custom-catalog': 'Custom Catalog' };
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/admin/payments';

@@ -1,4 +1,4 @@
-export type CatalogService = { id: string; name: string; country: string; countryCode: string; priceMinor: number; currency: string; available: boolean };
+export type CatalogService = { id: string; name: string; country: string; countryCode: string; priceMinor: number; currency: string; available: boolean; dialCode?: string };
 export type ProviderOrder = { providerOrderId: string; phoneNumber: string; serviceName: string; countryCode: string; priceMinor: number; currency: string; expiresAt?: string; status: 'active'|'pending'|'completed'|'cancelled'|'expired'|'failed'; provider: 'smspool'|'juicysms'|'fivesim'|'demo' };
 export type SmsMessage = { id: string; sender?: string; body: string; code?: string; receivedAt: string };
 export interface SmsProvider {

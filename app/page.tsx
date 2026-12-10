@@ -16,7 +16,8 @@ export const revalidate = 300;
 
 export const metadata = {
   title: 'getotp — Get Verified Anywhere in the World',
-  description: 'Get temporary phone numbers and receive SMS for verification, account setup and more. Fast, secure and hassle-free.',
+  description: 'Get virtual phone numbers and receive SMS online for supported services in the USA, India, China, South Korea, UAE, Saudi Arabia, Switzerland and Mexico. Check live availability and transparent pricing.',
+  keywords: ['virtual phone numbers','SMS verification numbers','USA virtual number','India virtual number','China virtual number','South Korea virtual number','UAE virtual number','Saudi Arabia virtual number','Switzerland virtual number','Mexico virtual number','Asian SMS numbers','receive SMS online'],
 };
 
 const highlights = [
@@ -102,7 +103,7 @@ export default async function LandingPage() {
         <div className="l-panel">
           <p className="l-kicker">POPULAR COUNTRIES</p>
           <h2 className="l-h3">{countryCount ? `Numbers Available in ${countryCount} Countries` : 'Numbers Available Worldwide'}</h2>
-          <p className="l-panel-sub">Choose from a wide range of countries and services.</p>
+          <p className="l-panel-sub">Browse virtual numbers across Asia, the Middle East, Europe and the Americas, including India, China, South Korea, the UAE, Saudi Arabia, Switzerland, Mexico and the USA. Availability depends on live provider inventory.</p>
           <div className="l-search"><Search size={15} /><span>Search countries...</span></div>
           <ul className="l-country-list">
             {countries.map(c => (
@@ -127,6 +128,12 @@ export default async function LandingPage() {
             ))}
           </div>
         </div>
+      </section>
+
+      <section className="l-container l-faq" aria-labelledby="coverage-title">
+        <p className="l-kicker center">INTERNATIONAL COVERAGE</p>
+        <h2 className="l-h2 center sm" id="coverage-title">Virtual Numbers Across Asia and Worldwide</h2>
+        <p className="l-sub center">Explore SMS-capable virtual numbers for supported services in India, China, South Korea, Indonesia and the Philippines, plus the United Arab Emirates, Saudi Arabia, Switzerland, Mexico and the United States. Live availability varies by country and service, and unavailable listings cannot be purchased.</p>
       </section>
 
       <section className="l-container l-faq" id="faq">

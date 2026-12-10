@@ -8,7 +8,7 @@ export type LandingFaq = { question: string; answer: string };
 export type LandingCountry = { code: string; name: string; dial: string; services: number | null; fromMinor: number | null };
 export type LandingContent = { faqs: LandingFaq[]; countries: LandingCountry[]; countryCount: number | null };
 
-const DEFAULT_CODES = ['US', 'CA', 'GB', 'DE', 'AU'];
+const DEFAULT_CODES = ['US', 'IN', 'CN', 'KR', 'ID', 'PH', 'AE', 'SA', 'CH', 'MX', 'CA', 'GB', 'DE', 'AU'];
 
 async function liveStats() {
   try {
@@ -23,17 +23,23 @@ async function liveStats() {
 export async function getLandingContent(): Promise<LandingContent> {
   let faqs: LandingFaq[] = FAQS.map(f => ({ question: f.q, answer: f.a }));
   let codes = DEFAULT_CODES;
+  const customMeta: Record<string, { name: string; dial: string }> = {};
   try {
     const pool = getPool();
     const f = await pool.query<{ question: string; answer: string }>('SELECT question,answer FROM landing_faqs WHERE active ORDER BY sort_order,id');
     if (f.rows.length) faqs = f.rows;
     const c = await pool.query<{ code: string }>('SELECT code FROM landing_countries WHERE active ORDER BY sort_order,code');
-    if (c.rows.length) codes = c.rows.map(r => r.code);
+    const custom = await pool.query<{ code: string; name: string; dial_code: string; active: boolean }>('SELECT code,name,dial_code,active FROM custom_countries ORDER BY sort_order,code');
+    for (const row of custom.rows) if (row.active) customMeta[row.code] = { name: row.name, dial: row.dial_code };
+    const disabled = new Set(custom.rows.filter(row => !row.active).map(row => row.code));
+    const merged = [...new Set([...c.rows.map(r => r.code), ...custom.rows.filter(row => row.active).map(r => r.code)])].filter(code => !disabled.has(code));
+    if (merged.length) codes = merged;
   } catch { /* database unreachable: fall back to defaults */ }
   const stats = await liveStats();
-  const countries = codes.filter(c => COUNTRIES[c]).map(code => {
+  const countries = codes.filter(c => COUNTRIES[c] || customMeta[c]).map(code => {
     const s = stats?.get(code);
-    return { code, name: COUNTRIES[code].name, dial: COUNTRIES[code].dial, services: s ? s.services : null, fromMinor: s ? s.from : null };
+    const meta = customMeta[code] ?? COUNTRIES[code] ?? { name: code, dial: '' };
+    return { code, name: meta.name, dial: meta.dial, services: s ? s.services : null, fromMinor: s ? s.from : null };
   });
   return { faqs, countries, countryCount: stats && stats.size > 0 ? stats.size : null };
 }

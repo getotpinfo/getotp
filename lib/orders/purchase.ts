@@ -47,7 +47,13 @@ export async function executePurchase(userId: string, input: PurchaseInput, idem
     if (!rawService) return { status: 409, body: { error: 'This service is no longer available. Refresh the catalog and try again.' } };
     const service = customerQuote(rawService, sourced.source);
     if (!service || !Number.isSafeInteger(service.priceMinor) || service.priceMinor <= 0) return { status: 503, body: { error: 'This service is temporarily unavailable for wallet purchase.' } };
-    const chargeMinor = applyPlanDiscount(service.priceMinor, policy.discountPercent);
+    const customPrice = await getPool().query<{ price_minor: number }>(
+      `SELECT s.price_minor FROM custom_catalog_services s JOIN custom_countries c ON c.code=s.country_code
+        WHERE s.country_code=$1 AND s.service_id=$2 AND s.active=true AND c.active=true LIMIT 1`,
+      [country, rawService.id]);
+    const retailPriceMinor = customPrice.rows[0] ? Number(customPrice.rows[0].price_minor) : service.priceMinor;
+    if (!Number.isSafeInteger(retailPriceMinor) || retailPriceMinor <= 0) return { status: 503, body: { error: 'This service has an invalid configured price.' } };
+    const chargeMinor = applyPlanDiscount(retailPriceMinor, policy.discountPercent);
     if (chargeMinor > input.maxPriceMinor) return { status: 409, body: { error: 'The service price changed. Refresh the catalog before purchasing.' } };
 
     encryptField('getotp-encryption-preflight');

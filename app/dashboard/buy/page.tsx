@@ -6,7 +6,7 @@ import { Flag } from '@/components/Flag';
 import { useWorkspace } from '@/components/workspace';
 import { countryDial, countryName, money } from '@/lib/ui/format';
 
-type Service = { id: string; name: string; country: string; countryCode: string; priceMinor: number; currency: string; available: boolean };
+type Service = { id: string; name: string; country: string; countryCode: string; priceMinor: number; currency: string; available: boolean; dialCode?: string };
 const STEPS = ['Country', 'Service', 'Provider', 'Review'] as const;
 
 export default function BuyNumberPage() {
@@ -64,17 +64,17 @@ export default function BuyNumberPage() {
   }
 
   const countries = useMemo(() => {
-    const map = new Map<string, { code: string; services: number; from: number; currency: string }>();
+    const map = new Map<string, { code: string; name: string; dial: string; services: number; from: number; currency: string }>();
     for (const s of catalog) {
       const code = s.countryCode.toUpperCase();
-      const row = map.get(code) ?? { code, services: 0, from: Infinity, currency: s.currency };
+      const row = map.get(code) ?? { code, name: s.country || countryName(code), dial: s.dialCode || countryDial(code), services: 0, from: Infinity, currency: s.currency };
       row.services += 1; row.from = Math.min(row.from, s.priceMinor); map.set(code, row);
     }
-    return [...map.values()].sort((a, b) => Number(favs.includes(b.code)) - Number(favs.includes(a.code)) || b.services - a.services || countryName(a.code).localeCompare(countryName(b.code)));
+    return [...map.values()].sort((a, b) => Number(favs.includes(b.code)) - Number(favs.includes(a.code)) || b.services - a.services || a.name.localeCompare(b.name));
   }, [catalog, favs]);
 
   const q = query.trim().toLowerCase();
-  const countryRows = countries.filter(c => !q || countryName(c.code).toLowerCase().includes(q) || countryDial(c.code).includes(q));
+  const countryRows = countries.filter(c => !q || c.name.toLowerCase().includes(q) || c.dial.includes(q));
   const serviceRows = catalog.filter(s => s.countryCode.toUpperCase() === country && (!q || s.name.toLowerCase().includes(q)));
   const lowest = Math.min(...catalog.filter(s => s.countryCode.toUpperCase() === country && s.available).map(s => s.priceMinor));
   const chargeMinor = service ? (discount ? Math.max(1, Math.round(service.priceMinor * (100 - discount) / 100)) : service.priceMinor) : 0;
@@ -147,8 +147,8 @@ export default function BuyNumberPage() {
                 <button type="button" className={`fav-btn${favs.includes(c.code) ? ' on' : ''}`} aria-pressed={favs.includes(c.code)} aria-label={`${favs.includes(c.code) ? 'Remove' : 'Add'} ${countryName(c.code)} ${favs.includes(c.code) ? 'from' : 'to'} favourites`} onClick={() => void toggleFav(c.code)}><Star size={16} /></button>
                 <button role="option" aria-selected={country === c.code} className={`pick-row${country === c.code ? ' selected' : ''}`} onClick={() => pickCountry(c.code)}>
                   <Flag code={c.code} size={30} />
-                  <b>{countryName(c.code)}</b>
-                  <span className="dial">{countryDial(c.code)}</span>
+                  <b>{c.name}</b>
+                  <span className="dial">{c.dial}</span>
                   <span className="count">{c.services} service{c.services === 1 ? '' : 's'}</span>
                   <span className="from">From {money(c.from, c.currency)}</span>
                   <i className="radio">{country === c.code && <Check size={11} strokeWidth={3.2} />}</i>

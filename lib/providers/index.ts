@@ -5,6 +5,7 @@ import { fiveSim } from './fivesim';
 import { demoProvider } from './demo';
 import { applyMarkup } from '../markup';
 import { getProviderRouting, providerSequence, type ProviderKey } from './routing';
+import { mergeCustomCatalog } from '@/lib/custom-catalog';
 export { ProviderError };
 export { testFiveSimConnection } from './fivesim';
 
@@ -46,8 +47,10 @@ export function customerQuote(service: CatalogService, source: SourcedCatalog['s
 }
 
 export async function catalog(countryCode?: string): Promise<CatalogService[]> {
-  const sourced = await catalogWithProvider(countryCode);
-  return sourced.services.map(service => customerQuote(service, sourced.source)).filter((service): service is CatalogService => service !== null);
+  let sourced: SourcedCatalog | null = null;
+  try { sourced = await catalogWithProvider(countryCode); } catch { /* Admin-defined rows are still returned as unavailable. */ }
+  const quoted = sourced ? sourced.services.map(service => customerQuote(service, sourced!.source)).filter((service): service is CatalogService => service !== null) : [];
+  return mergeCustomCatalog(quoted, countryCode);
 }
 
 function normalizedName(value: string) { return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, ''); }
