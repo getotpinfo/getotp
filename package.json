@@ -1,0 +1,43 @@
+{
+  "name": "getotp",
+  "version": "0.4.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:retention": "node scripts/retention-cleanup.mjs",
+    "admin:create": "node scripts/create-admin.mjs",
+    "security:rotate-key": "node scripts/rotate-encryption-key.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:integration": "node --experimental-strip-types --test tests/db-integration.test.ts",
+    "test:e2e": "playwright test",
+    "financial:audit": "node scripts/financial-audit.mjs",
+    "production:check": "node scripts/production-check.mjs"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^1.5.0",
+    "lucide-react": "^0.468.0",
+    "next": "^15.2.4",
+    "pg": "^8.13.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@playwright/test": "^1.51.0",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.21.0",
+    "eslint-config-next": "^15.2.4",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.2"
+  }
+}
