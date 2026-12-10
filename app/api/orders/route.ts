@@ -37,7 +37,13 @@ export async function POST(request: NextRequest) {
 
   if (demoOnly()) {
     try {
-      const allocated = await purchaseWithFallback({ ...parsed.data, countryCode: parsed.data.countryCode.toUpperCase() });
+      const allocated = await purchaseWithFallback({
+        serviceId: parsed.data.serviceId,
+        serviceName: parsed.data.serviceName,
+        countryCode: parsed.data.countryCode.toUpperCase(),
+        maxPriceUsdMinor: parsed.data.maxPriceMinor,
+        preferredProvider: 'demo',
+      });
       const order = storeProviderOrder(allocated); store.orders.unshift(order);
       return NextResponse.json({ order: toPublicOrder(order), balanceMinor: store.balanceMinor }, { status: 201 });
     } catch (error) {
