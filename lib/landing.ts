@@ -6,18 +6,21 @@ import { summarizeCatalog } from '@/lib/landing-stats';
 
 export type LandingFaq = { question: string; answer: string };
 export type LandingCountry = { code: string; name: string; dial: string; services: number | null; fromMinor: number | null };
-export type LandingContent = { faqs: LandingFaq[]; countries: LandingCountry[]; countryCount: number | null };
+export type LandingContent = { faqs: LandingFaq[]; countries: LandingCountry[]; countryCount: number | null; serviceNames: string[] };
 
 const DEFAULT_CODES = ['US', 'IN', 'CN', 'KR', 'ID', 'PH', 'AE', 'SA', 'CH', 'MX', 'CA', 'GB', 'DE', 'AU'];
 
-async function liveStats() {
+async function liveCatalogStats() {
   try {
     const list = await Promise.race([
       catalog(),
       new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000)),
     ]);
-    return summarizeCatalog(list);
-  } catch { return null; }
+    const serviceNames = [...new Set(list.filter(item => item.available).map(item => item.name.trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b))
+      .slice(0, 36);
+    return { stats: summarizeCatalog(list), serviceNames };
+  } catch { return { stats: null, serviceNames: [] as string[] }; }
 }
 
 export async function getLandingContent(): Promise<LandingContent> {
@@ -35,11 +38,11 @@ export async function getLandingContent(): Promise<LandingContent> {
     const merged = [...new Set([...c.rows.map(r => r.code), ...custom.rows.filter(row => row.active).map(r => r.code)])].filter(code => !disabled.has(code));
     if (merged.length) codes = merged;
   } catch { /* database unreachable: fall back to defaults */ }
-  const stats = await liveStats();
+  const live = await liveCatalogStats();
   const countries = codes.filter(c => COUNTRIES[c] || customMeta[c]).map(code => {
-    const s = stats?.get(code);
+    const s = live.stats?.get(code);
     const meta = customMeta[code] ?? COUNTRIES[code] ?? { name: code, dial: '' };
     return { code, name: meta.name, dial: meta.dial, services: s ? s.services : null, fromMinor: s ? s.from : null };
   });
-  return { faqs, countries, countryCount: stats && stats.size > 0 ? stats.size : null };
+  return { faqs, countries, countryCount: live.stats && live.stats.size > 0 ? live.stats.size : null, serviceNames: live.serviceNames };
 }

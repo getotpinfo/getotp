@@ -83,6 +83,23 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {landing.serviceNames.length > 0 && (
+        <section className="l-platforms" aria-labelledby="platforms-title">
+          <div className="l-container">
+            <h2 className="l-platforms-title" id="platforms-title">SERVICES AVAILABLE ON GETOTP</h2>
+          </div>
+          <div className="l-marquee" aria-label={`Available services: ${landing.serviceNames.join(', ')}`}>
+            <div className="l-marquee-track">
+              {[0, 1].map(copy => (
+                <div className="l-marquee-group" key={copy} aria-hidden={copy === 1}>
+                  {landing.serviceNames.map(name => <span className="l-service-wordmark" key={`${copy}-${name}`}>{name}</span>)}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="l-section" id="how-it-works">
         <div className="l-container">
           <p className="l-kicker center">HOW IT WORKS</p>
