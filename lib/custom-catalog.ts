@@ -41,3 +41,12 @@ export async function mergeCustomCatalog(live: CatalogService[], countryCode?: s
   }
   return merged;
 }
+
+
+export type CustomCountryRow = { code: string; name: string; dial_code: string };
+export async function readActiveCustomCountries(): Promise<CustomCountryRow[]> {
+  const result = await getPool().query<CustomCountryRow>(
+    `SELECT code,name,dial_code FROM custom_countries WHERE active=true ORDER BY sort_order,name`
+  );
+  return result.rows;
+}

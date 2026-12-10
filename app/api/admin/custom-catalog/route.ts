@@ -68,6 +68,15 @@ export async function PATCH(request: NextRequest) {
   if (!hasTrustedOrigin(request)) return NextResponse.json({ error: 'Request origin could not be verified.' }, { status: 403, headers: H });
   const body = await request.json().catch(() => null);
   const id = clean(body?.id, 64);
+  const countryCode = clean(body?.countryCode, 3).toUpperCase();
+  if (!id && /^[A-Z]{2,3}$/.test(countryCode) && typeof body?.active === 'boolean') {
+    try {
+      const result = await getPool().query('UPDATE custom_countries SET active=$2,updated_at=now() WHERE code=$1 RETURNING code', [countryCode,body.active]);
+      if (!result.rowCount) return NextResponse.json({ error: 'Country not found.' }, { status: 404, headers: H });
+      await getPool().query('UPDATE landing_countries SET active=$2 WHERE code=$1', [countryCode,body.active]);
+      return NextResponse.json({ ok: true }, { headers: H });
+    } catch { return NextResponse.json({ error: 'The country could not be updated.' }, { status: 503, headers: H }); }
+  }
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Invalid service ID.' }, { status: 400, headers: H });
   const price = Number(body?.priceMinor);
   const active = typeof body?.active === 'boolean' ? body.active : null;

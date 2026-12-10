@@ -7,6 +7,7 @@ import { useWorkspace } from '@/components/workspace';
 import { countryDial, countryName, money } from '@/lib/ui/format';
 
 type Service = { id: string; name: string; country: string; countryCode: string; priceMinor: number; currency: string; available: boolean; dialCode?: string };
+type CountryOption = { code: string; name: string; dial: string; services: number; availableServices: number; from: number; currency: string };
 const STEPS = ['Country', 'Service', 'Provider', 'Review'] as const;
 
 export default function BuyNumberPage() {
@@ -16,6 +17,7 @@ export default function BuyNumberPage() {
   const [favs, setFavs] = useState<string[]>([]);
   const [prefill, setPrefill] = useState<{ country: string; service: string } | null>(null);
   const [catalog, setCatalog] = useState<Service[]>([]);
+  const [configuredCountries, setConfiguredCountries] = useState<Array<{code:string;name:string;dial_code:string}>>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [step, setStep] = useState(1);
   const [country, setCountry] = useState('');
@@ -38,7 +40,7 @@ export default function BuyNumberPage() {
         const response = await fetch('/api/catalog', { cache: 'no-store' });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Catalog is temporarily unavailable.');
-        if (!cancelled) { setCatalog(Array.isArray(data.services) ? data.services : []); setState('ready'); }
+        if (!cancelled) { setCatalog(Array.isArray(data.services) ? data.services : []); setConfiguredCountries(Array.isArray(data.countries) ? data.countries : []); setState('ready'); }
       } catch (e) {
         if (!cancelled) { setError(e instanceof Error ? e.message : 'Catalog is temporarily unavailable.'); setState('error'); }
       }
@@ -64,14 +66,20 @@ export default function BuyNumberPage() {
   }
 
   const countries = useMemo(() => {
-    const map = new Map<string, { code: string; name: string; dial: string; services: number; from: number; currency: string }>();
+    const map = new Map<string, CountryOption>();
+    for (const c of configuredCountries) {
+      const code = c.code.toUpperCase();
+      map.set(code, { code, name: c.name, dial: c.dial_code || countryDial(code), services: 0, availableServices: 0, from: Infinity, currency: 'USD' });
+    }
     for (const s of catalog) {
       const code = s.countryCode.toUpperCase();
-      const row = map.get(code) ?? { code, name: s.country || countryName(code), dial: s.dialCode || countryDial(code), services: 0, from: Infinity, currency: s.currency };
-      row.services += 1; row.from = Math.min(row.from, s.priceMinor); map.set(code, row);
+      const row = map.get(code) ?? { code, name: s.country || countryName(code), dial: s.dialCode || countryDial(code), services: 0, availableServices: 0, from: Infinity, currency: s.currency };
+      row.services += 1;
+      if (s.available) { row.availableServices += 1; row.from = Math.min(row.from, s.priceMinor); }
+      map.set(code, row);
     }
-    return [...map.values()].sort((a, b) => Number(favs.includes(b.code)) - Number(favs.includes(a.code)) || b.services - a.services || a.name.localeCompare(b.name));
-  }, [catalog, favs]);
+    return [...map.values()].sort((a, b) => Number(favs.includes(b.code)) - Number(favs.includes(a.code)) || b.availableServices - a.availableServices || a.name.localeCompare(b.name));
+  }, [catalog, configuredCountries, favs]);
 
   const q = query.trim().toLowerCase();
   const countryRows = countries.filter(c => !q || c.name.toLowerCase().includes(q) || c.dial.includes(q));
@@ -149,8 +157,8 @@ export default function BuyNumberPage() {
                   <Flag code={c.code} size={30} />
                   <b>{c.name}</b>
                   <span className="dial">{c.dial}</span>
-                  <span className="count">{c.services} service{c.services === 1 ? '' : 's'}</span>
-                  <span className="from">From {money(c.from, c.currency)}</span>
+                  <span className="count">{c.availableServices > 0 ? `${c.availableServices} available` : 'Unavailable'}</span>
+                  <span className="from">{Number.isFinite(c.from) ? `From ${money(c.from, c.currency)}` : '—'}</span>
                   <i className="radio">{country === c.code && <Check size={11} strokeWidth={3.2} />}</i>
                 </button>
               </li>
@@ -160,7 +168,7 @@ export default function BuyNumberPage() {
       )}
 
       {step === 2 && (
-        serviceRows.length === 0 ? <p className="wizard-note">No services match your search.</p> : (
+        serviceRows.length === 0 ? <p className="wizard-note">No services are configured for this country yet. Choose another country or contact support.</p> : (
           <ul className="pick-list" role="listbox" aria-label="Services">
             {serviceRows.map(s => (
               <li key={`${s.countryCode}-${s.id}`}>
@@ -207,10 +215,11 @@ export default function BuyNumberPage() {
       {step < 4 ? (
         <button className="btn btn-primary btn-block btn-lg" disabled={!canNext} onClick={() => go(step + 1)}>Next <ArrowRight size={16} /></button>
       ) : (
-        <button className="btn btn-primary btn-block btn-lg" disabled={busy || !service} onClick={buy}>
-          {busy ? <><LoaderCircle className="spin" size={16} /> Processing…</> : <>Confirm purchase{service ? ` · ${money(chargeMinor, service.currency)}` : ''}</>}
+        <button className="btn btn-primary btn-block btn-lg" disabled={busy || !service || !service.available || balanceMinor < chargeMinor} onClick={buy}>
+          {busy ? <><LoaderCircle className="spin" size={16} /> Processing…</> : <>Get number{service ? ` · ${money(chargeMinor, service.currency)}` : ''}</>}
         </button>
       )}
+      {step === 4 && service && balanceMinor < chargeMinor && <p className="wizard-note" role="status">Your wallet balance is too low. <a href="/dashboard/top-up" className="l-link">Add funds to get this number.</a></p>}
     </div>
   );
 }
