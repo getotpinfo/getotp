@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAdminUser, hasTrustedOrigin } from '@/lib/auth/admin';
 import { PAYMENT_METHODS } from '@/lib/payments/types';
-import { isIntegrationConfigured } from '@/lib/payments/config';
+import { isCheckoutImplemented, isIntegrationConfigured } from '@/lib/payments/config';
 import { readPaymentSettings, updatePaymentFeeLabel, updatePaymentSetting } from '@/lib/payments/persistence';
 
 export const runtime = 'nodejs';
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   try {
     const records = await readPaymentSettings();
     const launchLocked = process.env.NODE_ENV === 'production' && process.env.GETOTP_LIVE_PAYMENTS_ENABLED !== 'true';
-    return NextResponse.json({ launchLocked, methods: PAYMENT_METHODS.map(({ id, name, category, description, requiresWebhook, requiresManualReview }) => ({ id, name, category, description, requiresWebhook, requiresManualReview: Boolean(requiresManualReview), ...records[id], enabled: !launchLocked && records[id].enabled && isIntegrationConfigured(id), credentialsConfigured: isIntegrationConfigured(id) })) }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ launchLocked, methods: PAYMENT_METHODS.map(({ id, name, category, description, requiresWebhook, requiresManualReview }) => ({ id, name, category, description, requiresWebhook, requiresManualReview: Boolean(requiresManualReview), ...records[id], enabled: !launchLocked && isCheckoutImplemented(id) && records[id].enabled && isIntegrationConfigured(id), credentialsConfigured: isIntegrationConfigured(id) })) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return NextResponse.json({ error: 'Payment settings are temporarily unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }

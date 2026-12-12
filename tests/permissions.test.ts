@@ -22,3 +22,9 @@ test('support is read-only and customer/unknown roles have no admin permissions'
   assert.equal(hasAdminPermission('customer', 'deposits:read'), false);
   assert.equal(hasAdminPermission('owner', 'payments:settings'), false);
 });
+
+test('admin navigation does not expose privileged links while permissions are unresolved', async () => {
+  const source = await (await import('node:fs/promises')).readFile(new URL('../components/AdminShell.tsx', import.meta.url), 'utf8');
+  assert.match(source, /perms !== null && perms\.includes\(i\.perm\)/);
+  assert.doesNotMatch(source, /perms === null \|\| perms\.includes/);
+});

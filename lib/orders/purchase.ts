@@ -59,7 +59,7 @@ export async function executePurchase(userId: string, input: PurchaseInput, idem
     if (chargeMinor > input.maxPriceMinor) return { status: 409, body: { error: 'The service price changed. Refresh the catalog before purchasing.' } };
 
     encryptField('getotp-encryption-preflight');
-    const reserved = await insertAllocatingOrder({ userId, idempotencyKey, serviceId: service.id, serviceName: service.name, countryCode: service.countryCode, priceMinor: chargeMinor });
+    const reserved = await insertAllocatingOrder({ userId, idempotencyKey, serviceId: service.id, serviceName: service.name, countryCode: service.countryCode, priceMinor: chargeMinor, dailyLimit: policy.dailyLimit });
     if (!reserved.created) {
       const existingOrder = (await getPool().query(ORDER_SQL, [reserved.order.id, userId])).rows[0];
       const pending = existingOrder.status === 'allocating' && !existingOrder.provider_order_id;
@@ -87,6 +87,7 @@ export async function executePurchase(userId: string, input: PurchaseInput, idem
       return { status: 202, body: { order: placeholder, pendingReconciliation: true, message: 'Your request is being reconciled. Do not submit it again.' } };
     }
   } catch (error) {
+    if (error instanceof Error && error.message === 'daily_order_limit_reached') return { status: 429, body: { error: 'You have reached your 24-hour order limit. Contact support if you need a higher limit.' } };
     if (error instanceof Error && error.message === 'insufficient_funds') return { status: 402, body: { error: 'Your wallet balance is too low. Add funds before purchasing.' } };
     if (error instanceof Error && error.message === 'wallet_currency_unsupported') return { status: 409, body: { error: 'Your wallet currency is not supported for this service.' } };
     return { status: 503, body: { error: 'Purchasing is temporarily unavailable.' } };

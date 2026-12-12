@@ -68,8 +68,8 @@ See `.env.example`. Keep every provider key server-only. Never prefix provider c
 3. Add environment variables for the target environment.
 4. Configure `getotp.info` in Vercel and apply the DNS records it provides.
 5. Configure PostgreSQL, authentication/session secrets, payment gateway, and any job scheduler before enabling production workflows.
-6. Run migrations through a controlled deployment step; run `DATABASE_URL=… npm run db:migrate` once from your machine; it applies every file in `db/migrations` (currently `0001`–`0016`) in order and skips ones already applied.
-7. Keep `GETOTP_DEMO_MODE` disabled in production. The production order API now requires a verified session, a USD wallet balance, a server-verified service price, a valid Idempotency-Key header, PostgreSQL migrations 0001–0016, and a 32-byte ENCRYPTION_KEY. It reserves funds transactionally and fails closed if prerequisites are missing; uncertain provider outcomes are left for reconciliation rather than retried automatically.
+6. Run migrations through a controlled deployment step; run `DATABASE_URL=… npm run db:migrate` once from your machine; it applies every file in `db/migrations` (currently `0001`–`0018`) in order and skips ones already applied.
+7. Keep `GETOTP_DEMO_MODE` disabled in production. The production order API now requires a verified session, a USD wallet balance, a server-verified service price, a valid Idempotency-Key header, PostgreSQL migrations 0001–0018, and a 32-byte ENCRYPTION_KEY. It reserves funds transactionally and fails closed if prerequisites are missing; uncertain provider outcomes are left for reconciliation rather than retried automatically.
 8. Run security review and provider integration tests before launch.
 
 ## Provider API notes
@@ -109,11 +109,11 @@ npm run build
 
 ## Payment method configuration
 
-The admin payment settings UI is available at `/admin/payments`; the manual deposit review UI is available at `/admin/deposits`. It covers Paystack, PayPal, direct bank transfer, Stripe, Coinbase Commerce, NOWPayments, and manual crypto deposits. Settings are persisted by the server API when PostgreSQL is configured and the signed-in user has the administrator role. Hosted checkout methods are implemented in source for Paystack, PayPal, Stripe, Coinbase Commerce and NOWPayments. Methods remain default-off and must not be enabled for production until their credentials, signed webhook configuration, sandbox test suite and wallet-credit tests pass. Bank transfer and manual crypto require both receiving instructions/wallet configuration and the signed verification webhook secret before they can be marked ready.
+The admin payment settings UI is available at `/admin/payments`; the manual deposit review UI is available at `/admin/deposits`. It covers Paystack, PayPal, direct bank transfer, Stripe, Coinbase Commerce, NOWPayments, and manual crypto deposits. Settings are persisted by the server API when PostgreSQL is configured and the signed-in user has the administrator role. Hosted checkout methods are implemented in source for Paystack, PayPal, Stripe, Coinbase Commerce and NOWPayments. Methods remain default-off and must not be enabled for production until their credentials, signed webhook configuration, sandbox test suite and wallet-credit tests pass. Direct bank transfer and manual crypto are intentionally blocked in the application until payer ownership can be cryptographically verified; configuring secrets alone cannot enable them.
 
 Production availability is default-off and requires the persisted enabled setting plus the required server-only secrets documented in `.env.example`. The public API response contains only customer-safe method names and descriptions; never expose payment secrets. Administrator changes require a verified session with the `admin` role. Each payment-method toggle and its audit entry are committed in one database transaction.
 
-Direct bank transfer and manual crypto deposits must create pending review records. Never credit a wallet based only on a customer-submitted screenshot, note, or transaction hash. Manual review is rejection-only. A wallet credit requires a signed settlement event from a trusted bank/aggregator or blockchain monitor; a staff note or approval cannot create funds. For gateway payments, credit wallets only after authenticating the provider webhook, checking the actual amount/currency/reference, and processing the event idempotently.
+Direct bank transfer and manual crypto deposits are intentionally unavailable until settlement is cryptographically bound to the payer; customer-entered bank references and public blockchain sender addresses alone are not sufficient proof. Hosted payment checkouts remain the supported payment path. Never credit a wallet based only on a customer-submitted screenshot, note, or transaction hash. Manual review is rejection-only. A wallet credit requires a signed settlement event from a trusted bank/aggregator or blockchain monitor; a staff note or approval cannot create funds. For gateway payments, credit wallets only after authenticating the provider webhook, checking the actual amount/currency/reference, and processing the event idempotently.
 
 ## Payment settings milestone
 
@@ -184,14 +184,14 @@ Replace the example email and confirm exactly one row was updated. Do not run th
 
 ## Manual deposit review milestone (0006)
 
-- `POST /api/deposits` accepts customer submissions for direct bank transfer and manual crypto only when the method is enabled, configured as ready, and marked for manual review. Requires a verified account, trusted origin, USD amount, and `Idempotency-Key`.
+- `POST /api/deposits` retains the manual-deposit submission API for migration compatibility, but customer checkout cannot enable direct bank transfer or manual crypto until payer ownership is cryptographically verified. Requires a verified account, trusted origin, USD amount, and `Idempotency-Key`.
 - `GET /api/admin/deposits?status=awaiting_review` lists deposits for signed-in administrators. `PATCH /api/admin/deposits` rejects a submission with a mandatory reason and writes an audit event. It cannot credit a customer's wallet; only the signed settlement webhook paths can do that.
 - **Never trust a customer note, screenshot, or transaction hash by itself.** Automatic bank and blockchain deposit crediting is available only through the signed webhook adapters (`/api/webhooks/bank-transfer` and `/api/webhooks/blockchain`) from a trusted bank/aggregator or blockchain monitor. The adapter checks signature, exact reference/hash, USD minor-unit amount, receiving wallet, confirmations, replay ID and ledger idempotency. It does not itself connect to a bank or scan a blockchain; a real signed settlement monitor must be configured and tested before enabling either method. If no such monitor is configured, keep the method disabled; do not use administrator-entered approval as a substitute for verified settlement.
 - Migration `0006_manual_deposit_review.sql` is applied by `npm run db:migrate`. This API foundation still needs a dedicated admin review UI, end-to-end database tests, and a security review before production use.
 
 ### Manual deposit submission UI
 
-The customer top-up page supports bank-transfer reference and manual-crypto transaction-hash submissions through `POST /api/deposits` when the method is enabled, ready, and configured for manual review. The form uses a request idempotency key and does not credit the wallet on submission. The wallet is credited only when a trusted settlement monitor sends a signed webhook that matches the exact submission and settled amount. The application does not generate bank details or crypto addresses; configure and communicate payment instructions through a trusted channel before enabling these methods.
+The customer top-up page does not offer direct bank-transfer or manual-crypto deposits while payer ownership is unverified. The legacy submission API remains closed to these methods and their settlement webhooks return `410 Gone`. Re-enable only after implementing and independently testing payer-bound settlement, not merely by adding credentials.
 
 ### Manual deposit history
 

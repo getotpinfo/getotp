@@ -19,11 +19,11 @@ export type PaymentMethodDefinition = {
 export const PAYMENT_METHODS: PaymentMethodDefinition[] = [
   { id: 'paystack', name: 'Paystack', category: 'online', description: 'Card and supported local payment methods', requiresWebhook: true },
   { id: 'paypal', name: 'PayPal', category: 'online', description: 'PayPal checkout', requiresWebhook: true },
-  { id: 'bank_transfer', name: 'Direct bank transfer', category: 'bank', description: 'Customer sends a transfer and submits its reference', requiresWebhook: false, requiresManualReview: true },
+  { id: 'bank_transfer', name: 'Direct bank transfer', category: 'bank', description: 'Unavailable pending payer-bound settlement verification', requiresWebhook: false, requiresManualReview: true },
   { id: 'stripe', name: 'Stripe', category: 'online', description: 'Hosted checkout for supported payment methods', requiresWebhook: true },
   { id: 'coinbase_commerce', name: 'Coinbase Commerce', category: 'crypto', description: 'Hosted cryptocurrency checkout', requiresWebhook: true },
   { id: 'nowpayments', name: 'NOWPayments', category: 'crypto', description: 'Crypto payment invoice and status callbacks', requiresWebhook: true },
-  { id: 'manual_crypto', name: 'Manual crypto deposit', category: 'crypto', description: 'Admin reviews transaction hash before crediting wallet', requiresWebhook: false, requiresManualReview: true },
+  { id: 'manual_crypto', name: 'Manual crypto deposit', category: 'crypto', description: 'Unavailable pending cryptographic payer ownership verification', requiresWebhook: false, requiresManualReview: true },
 ];
 
 export type PaymentMethodSettings = Record<PaymentMethodId, boolean>;

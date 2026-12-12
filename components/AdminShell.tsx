@@ -42,7 +42,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<{ name: string; email: string; role: string } | null>(null);
   // Show only what this role may open; the server enforces the same permissions on every request.
   useEffect(() => { fetch('/api/auth/me', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.json()).then(d => { setPerms(d.user?.permissions ?? null); setMe(d.user ? { name: d.user.name, email: d.user.email, role: d.user.role } : null); }).catch(() => { setPerms(null); setMe(null); }); }, []);
-  const items = ITEMS.filter(i => !i.perm || perms === null || perms.includes(i.perm));
+  const items = ITEMS.filter(i => !i.perm || (perms !== null && perms.includes(i.perm)));
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;

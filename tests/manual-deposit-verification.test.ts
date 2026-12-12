@@ -34,3 +34,8 @@ test('compares EVM addresses case-insensitively but preserves case-sensitive non
   assert.equal(matchesReceivingAddress('solana', 'AbCdEF1234567890', 'abcdef1234567890'), false);
   assert.equal(matchesReceivingAddress('solana', 'AbCdEF1234567890', 'AbCdEF1234567890'), true);
 });
+
+test('crypto sender addresses must match exactly under the network address rules', () => {
+  assert.equal(matchesReceivingAddress('ethereum', '0xAbCd000000000000000000000000000000000000', '0xabcd000000000000000000000000000000000000'), true);
+  assert.equal(matchesReceivingAddress('solana', 'AbCdEF1234567890', 'abcdef1234567890'), false);
+});

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/db/pool';
+import { isValidCronAuthorization } from '@/lib/security/cron';
 import { getProvider, ProviderError } from '@/lib/providers';
 import { persistMessages, refundOrder } from '@/lib/orders/persistence';
 
@@ -10,7 +11,7 @@ type Task = { task_id: string; order_id: string; reason: string; attempts: numbe
 
 export async function POST(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+  if (!isValidCronAuthorization(request.headers.get('authorization'), secret)) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   const pool = getPool();
   const query = await pool.query<Task>(
     `SELECT t.id AS task_id,t.order_id,t.reason,t.attempts,t.provider_key,t.provider_order_id,
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     try {
       const provider = await getProvider(task.provider_key);
       const status = await provider.getStatus(task.provider_order_id);
-      const messages = await provider.getMessages(task.provider_order_id).catch(() => []);
+      const messages = await provider.getMessages(task.provider_order_id);
       if (messages.length) await persistMessages(task.order_id, messages);
       if (status === 'failed' || status === 'cancelled' || status === 'expired') {
         await refundOrder(task.user_id, task.order_id, `provider-reconcile:${task.order_id}`, `Provider reconciliation confirmed ${status}`);

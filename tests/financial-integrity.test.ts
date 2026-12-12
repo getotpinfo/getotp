@@ -119,3 +119,36 @@ test('Paystack paid webhook retries pass through wallet-ledger integrity verific
   assert.match(source, /creditVerifiedPayment\(client, payment, 'paystack'/);
   assert.doesNotMatch(source, /if \(payment\.status === 'paid'\)/);
 });
+
+test('production preflight requires the crypto sender-binding migration', async () => {
+  const source = await readFile(new URL('../scripts/production-check.mjs', import.meta.url), 'utf8');
+  assert.match(source, /0018_crypto_sender_binding\.sql/);
+});
+
+test('order reconciliation does not treat a failed SMS lookup as an empty inbox', async () => {
+  for (const path of ['../app/api/cron/reconcile-orders/route.ts', '../app/api/cron/expire-orders/route.ts']) {
+    const source = await readFile(new URL(path, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /getMessages\([^)]*\)\.catch\(\(\) => \[\]\)/);
+  }
+});
+
+test('manual bank transfers stay disabled until claim-resistant references are implemented', async () => {
+  const source = await readFile(new URL('../lib/payments/config.ts', import.meta.url), 'utf8');
+  assert.match(source, /return id === 'paystack'[\s\S]*?id === 'nowpayments';/);
+  assert.doesNotMatch(source, /id === 'bank_transfer' \|\||id === 'manual_crypto' \|\|/);
+});
+
+test('manual deposit API and settlement webhooks fail closed while payer binding is unavailable', async () => {
+  const deposit = await readFile(new URL('../app/api/deposits/route.ts', import.meta.url), 'utf8');
+  assert.match(deposit, /isCheckoutImplemented\(v\.methodId\)/);
+  for (const path of ['../app/api/webhooks/bank-transfer/route.ts', '../app/api/webhooks/blockchain/route.ts']) {
+    const source = await readFile(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /isCheckoutImplemented\(/);
+    assert.match(source, /status: 410/);
+  }
+});
+
+test('admin payment settings do not report disabled manual deposit methods as enabled', async () => {
+  const source = await readFile(new URL('../app/api/admin/payment-methods/route.ts', import.meta.url), 'utf8');
+  assert.match(source, /isCheckoutImplemented\(id\) && records\[id\]\.enabled/);
+});

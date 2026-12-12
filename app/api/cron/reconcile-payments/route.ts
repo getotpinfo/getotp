@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/db/pool';
+import { isValidCronAuthorization } from '@/lib/security/cron';
 import { creditVerifiedPayment } from '@/lib/payments/credit';
-import { verifiedAmountMatches } from '@/lib/payments/verification';
+import { nowPaymentsAmountSufficient, verifiedAmountMatches } from '@/lib/payments/verification';
 import { getPayPalAccessToken, paypalApiBase } from '@/lib/payments/paypal';
 
 export const runtime = 'nodejs';
@@ -46,15 +47,21 @@ async function verifyProvider(task: Task): Promise<ProviderResult> {
     const p = await r.json().catch(() => null) as { id?: string | number; invoice_status?: string; status?: string; order_id?: string; price_amount?: number | string; price_currency?: string; payment_id?: string | number } | null;
     if (!r.ok || String(p?.id) !== ref || p?.order_id !== task.payment_id) throw new Error('nowpayments_verification_unavailable');
     const status = String(p.invoice_status || p.status || '').toLowerCase();
-    return { status: ['finished', 'paid', 'confirmed'].includes(status) ? 'paid' : ['expired', 'cancelled'].includes(status) ? 'expired' : 'pending', amountMinor: p.price_amount !== undefined ? Math.round(Number(p.price_amount) * 100) : undefined, currency: p.price_currency?.toUpperCase(), providerPaymentId: String(p.payment_id || p.id) };
+    if (['expired', 'cancelled'].includes(status)) return { status: 'expired' };
+    if (!['finished', 'paid', 'confirmed'].includes(status) || !p.payment_id) return { status: 'pending' };
+    // Invoice completion alone is not proof of full crypto settlement. Recheck the underlying payment.
+    const paymentResponse = await fetch(`https://api.nowpayments.io/v1/payment/${encodeURIComponent(String(p.payment_id))}`, { headers: { 'x-api-key': process.env.NOWPAYMENTS_API_KEY }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    const payment = await paymentResponse.json().catch(() => null) as { payment_id?: string | number; payment_status?: string; order_id?: string; invoice_id?: string | number; price_amount?: number | string; price_currency?: string; pay_amount?: number | string; actually_paid?: number | string; pay_currency?: string } | null;
+    if (!paymentResponse.ok || !payment || String(payment.payment_id) !== String(p.payment_id) || String(payment.payment_status).toLowerCase() !== 'finished' || payment.order_id !== task.payment_id || String(payment.invoice_id) !== ref) return { status: 'pending' };
+    if (!payment.pay_currency || !nowPaymentsAmountSufficient(payment.pay_amount, payment.actually_paid)) return { status: 'pending' };
+    return { status: 'paid', amountMinor: payment.price_amount !== undefined ? Math.round(Number(payment.price_amount) * 100) : undefined, currency: payment.price_currency?.toUpperCase(), providerPaymentId: String(payment.payment_id) };
   }
   throw new Error('provider_not_configured');
 }
 
 export async function POST(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
-  const authorization = request.headers.get('authorization') || '';
-  if (!secret || authorization !== `Bearer ${secret}`) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+  if (!isValidCronAuthorization(request.headers.get('authorization'), secret)) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   const pool = getPool();
   const tasks = await pool.query<Task>(
     `SELECT t.id,t.payment_id,p.provider,p.provider_reference,p.amount_minor,p.currency,p.status AS payment_status

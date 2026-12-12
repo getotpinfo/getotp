@@ -21,5 +21,8 @@ export function isIntegrationConfigured(id: PaymentMethodId): boolean {
 
 /** Only implemented hosted checkouts or manual-review deposit workflows may be enabled. */
 export function isCheckoutImplemented(id: PaymentMethodId): boolean {
-  return id === 'paystack' || id === 'stripe' || id === 'paypal' || id === 'coinbase_commerce' || id === 'nowpayments' || id === 'bank_transfer' || id === 'manual_crypto';
+  // Manual bank transfers and manual crypto are intentionally disabled until deposits are
+  // cryptographically bound to the payer (unique references alone / public source addresses
+  // do not prove ownership). Use hosted, provider-verified checkouts in the meantime.
+  return id === 'paystack' || id === 'stripe' || id === 'paypal' || id === 'coinbase_commerce' || id === 'nowpayments';
 }

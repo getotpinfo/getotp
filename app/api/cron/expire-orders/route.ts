@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/db/pool';
+import { isValidCronAuthorization } from '@/lib/security/cron';
 import { getProvider } from '@/lib/providers';
 import { persistMessages, refundOrder } from '@/lib/orders/persistence';
 
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+  if (!isValidCronAuthorization(request.headers.get('authorization'), secret)) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   const due = await getPool().query<{ id: string; user_id: string; provider_order_id: string; provider_key: string }>(
     `SELECT o.id,o.user_id,o.provider_order_id,p.internal_key AS provider_key
        FROM orders o JOIN providers p ON p.id=o.provider_id
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
   for (const order of due.rows) {
     try {
       const provider = await getProvider(order.provider_key);
-      const messages = await provider.getMessages(order.provider_order_id).catch(() => []);
+      const messages = await provider.getMessages(order.provider_order_id);
       if (messages.length) {
         await persistMessages(order.id, messages);
         await getPool().query("UPDATE orders SET status='completed',updated_at=now() WHERE id=$1 AND status IN ('active','pending')", [order.id]);

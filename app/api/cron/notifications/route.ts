@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/db/pool';
+import { isValidCronAuthorization } from '@/lib/security/cron';
 import { emailEscape, sendEmail, usd } from '@/lib/email';
 import { readWalletBalance } from '@/lib/orders/persistence';
 
@@ -15,7 +16,7 @@ type Claimed = { id: string; type: string; amount_minor: string; currency: strin
  */
 export async function POST(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+  if (!isValidCronAuthorization(request.headers.get('authorization'), secret)) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   const pool = getPool();
   const claimed = await pool.query<Claimed>(
     `WITH picked AS (

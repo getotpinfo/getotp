@@ -68,7 +68,7 @@ export async function getOwnedOrder(userId: string, orderId: string) {
   return result.rows[0] ?? null;
 }
 
-export async function insertAllocatingOrder(input: { userId: string; idempotencyKey: string; serviceId: string; serviceName: string; countryCode: string; priceMinor: number; }) {
+export async function insertAllocatingOrder(input: { userId: string; idempotencyKey: string; serviceId: string; serviceName: string; countryCode: string; priceMinor: number; dailyLimit?: number | null; }) {
   const client = await getPool().connect();
   try {
     await client.query('BEGIN');
@@ -83,6 +83,13 @@ export async function insertAllocatingOrder(input: { userId: string; idempotency
       `SELECT * FROM orders WHERE user_id=$1 AND service_id=$2 AND country_code=$3 AND status='allocating' FOR UPDATE`,
       [input.userId, input.serviceId, input.countryCode.toUpperCase()]);
     if (unresolved.rows[0]) { await client.query('COMMIT'); return { order: unresolved.rows[0], created: false }; }
+    // The wallet row lock serializes this count with every other purchase by the same user.
+    // Enforce the limit here, inside the debit transaction, to close parallel-request races.
+    if (input.dailyLimit !== null && input.dailyLimit !== undefined) {
+      const daily = await client.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM orders WHERE user_id=$1 AND created_at > now() - interval '24 hours'`, [input.userId]);
+      if (Number(daily.rows[0]?.count || 0) >= input.dailyLimit) throw new Error('daily_order_limit_reached');
+    }
     if (!Number.isSafeInteger(input.priceMinor) || input.priceMinor <= 0) throw new Error('purchase_amount_invalid');
     const balance = await client.query<{balance:string}>(
       `SELECT COALESCE(SUM(CASE WHEN le.entry_type='credit' THEN le.amount_minor ELSE -le.amount_minor END),0)::text AS balance

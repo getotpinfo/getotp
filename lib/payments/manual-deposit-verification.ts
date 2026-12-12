@@ -15,6 +15,7 @@ export type ManualCryptoEvent = {
   transaction_hash: string;
   network: string;
   destination_address: string;
+  source_address: string;
   confirmations: number;
   required_confirmations: number;
   amount_minor: number;

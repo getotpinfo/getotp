@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/db/pool';
+import { isCheckoutImplemented } from '@/lib/payments/config';
 import { verifyWebhookHmac, validAmount, type ManualTransferEvent } from '@/lib/payments/manual-deposit-verification';
 import { creditVerifiedManualDeposit } from '@/lib/payments/manual-credit';
 
@@ -7,6 +8,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
+  if (!isCheckoutImplemented('bank_transfer')) return NextResponse.json({ error: 'This settlement method is disabled pending payer-bound verification.' }, { status: 410 });
   const secret = process.env.BANK_TRANSFER_WEBHOOK_SECRET;
   const signature = request.headers.get('x-getotp-signature') || '';
   if (!secret || !signature) return NextResponse.json({ error: 'Bank transfer verification is not configured.' }, { status: 503 });

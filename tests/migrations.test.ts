@@ -13,5 +13,6 @@ test('migration runner discovers every numbered SQL migration dynamically', asyn
   assert.ok(migrations.includes('0013_sms_provider_routing.sql'));
   assert.ok(migrations.includes('0015_financial_integrity.sql'));
   assert.ok(migrations.includes('0016_financial_consistency.sql'));
+  assert.ok(migrations.includes('0018_crypto_sender_binding.sql'));
   assert.equal(new Set(migrations).size, migrations.length);
 });

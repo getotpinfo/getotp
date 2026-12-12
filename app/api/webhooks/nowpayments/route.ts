@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/db/pool';
 import { creditVerifiedPayment } from '@/lib/payments/credit';
 import { verifyNowPaymentsSignature } from '@/lib/payments/webhook-signatures';
+import { nowPaymentsAmountSufficient } from '@/lib/payments/verification';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-type IpN={payment_id?:string|number;payment_status?:string;invoice_id?:string|number;order_id?:string;price_amount?:number|string;price_currency?:string};
+type IpN={payment_id?:string|number;payment_status?:string;invoice_id?:string|number;order_id?:string;price_amount?:number|string;price_currency?:string;pay_amount?:number|string;actually_paid?:number|string;pay_currency?:string};
 export async function POST(request:NextRequest){
   const apiKey=process.env.NOWPAYMENTS_API_KEY;const secret=process.env.NOWPAYMENTS_IPN_SECRET;const signature=request.headers.get('x-nowpayments-sig')||'';
   if(!apiKey||!secret||!signature)return NextResponse.json({error:'Invalid IPN signature.'},{status:401});
@@ -19,6 +20,7 @@ export async function POST(request:NextRequest){
     if(!response.ok||!verified||String(verified.payment_id)!==String(event.payment_id)||String(verified.payment_status).toLowerCase()!=='finished'||verified.order_id!==event.order_id||String(verified.invoice_id)!==String(event.invoice_id))return NextResponse.json({error:'NOWPayments status verification is pending.'},{status:503});
     const amountMinor=Math.round(Number(verified.price_amount)*100);const currency=String(verified.price_currency||'').toUpperCase();
     if(!Number.isSafeInteger(amountMinor)||amountMinor<=0||currency!=='USD')return NextResponse.json({error:'Invalid payment amount or currency.'},{status:400});
+    if(!verified.pay_currency || !nowPaymentsAmountSufficient(verified.pay_amount, verified.actually_paid))return NextResponse.json({error:'NOWPayments reports an underpaid or unverifiable settlement; no wallet credit was made.'},{status:409});
     const client=await getPool().connect();
     try{
       await client.query('BEGIN');

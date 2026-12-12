@@ -67,7 +67,7 @@ if (process.env.DATABASE_URL) {
       '0007_password_reset_and_retention.sql','0008_payment_reconciliation.sql',
       '0009_automated_manual_deposit_verification.sql','0010_profile_referrals_pricing.sql',
       '0011_growth_and_operations.sql','0012_landing_content.sql','0013_sms_provider_routing.sql',
-      '0014_minimum_deposit_policy.sql','0015_financial_integrity.sql','0016_financial_consistency.sql','0017_custom_catalog.sql',
+      '0014_minimum_deposit_policy.sql','0015_financial_integrity.sql','0016_financial_consistency.sql','0017_custom_catalog.sql','0018_crypto_sender_binding.sql',
     ];
     const applied = new Set(migrations.rows.map(row => row.name));
     const missing = expected.filter(name => !applied.has(name));
