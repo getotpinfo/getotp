@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/db/pool';
 import { isValidCronAuthorization } from '@/lib/security/cron';
-import { sendEmail, usd } from '@/lib/email';
+import { emailEscape, sendEmail, usd } from '@/lib/email';
 import { readWalletBalance } from '@/lib/orders/persistence';
 
 export const runtime = 'nodejs';
