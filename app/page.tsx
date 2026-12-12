@@ -46,7 +46,7 @@ export default async function LandingPage() {
     <div className="landing">
       <header className="l-header" id="home">
         <div className="l-container l-header-in">
-          <Logo size={36} />
+          <Logo size={48} />
           <nav aria-label="Primary">
             <a href="#home" className="active">Home</a>
             <a href="#pricing">Pricing</a>

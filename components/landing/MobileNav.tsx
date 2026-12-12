@@ -25,7 +25,7 @@ export function MobileNav() {
 
   return (
     <>
-      <button type="button" className="icon-btn l-menu-btn" aria-label={open ? 'Close menu' : 'Open menu'}
+      <button type="button" className="icon-btn l-menu-btn" aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={open} aria-controls="l-mobile-nav" onClick={() => setOpen(v => !v)}>
         {open ? <X size={22} /> : <Menu size={22} />}
       </button>
