@@ -317,3 +317,10 @@ Vercel Hobby only allows daily crons, so `vercel.json` runs each job once a day.
 ## Financial controls and pre-launch checks
 
 See [docs/FINANCIAL_OPERATIONS.md](docs/FINANCIAL_OPERATIONS.md) for the append-only wallet ledger rules, the production payment launch lock, migration steps, and the read-only `npm run financial:audit` command. Keep `GETOTP_LIVE_PAYMENTS_ENABLED=false` until provider sandbox and reconciliation tests are complete.
+
+## Countries, flags and phone-number display
+
+- `lib/countries.ts` is the single source of truth: name, ISO 3166-1 alpha-2 code, dial code, flag id and supported status. `lib/ui/format.ts` re-exports from it.
+- `components/Flag.tsx` picks a flag from the ISO code only (never from a dial code) and shows a neutral globe for unknown codes. Add artwork there when adding a country to the table; `tests/countries.test.ts` fails if a country has no flag.
+- `components/PhoneNumber.tsx` shows a number with the flag of the country stored on the order. Shared dial codes (+1 US/CA, +7 RU/KZ) are never guessed.
+- The homepage showcase (`components/landing/HeroMock.tsx`) rotates complete fictional demo records from `DEMO_NUMBER_RECORDS`. They are never used for real orders.

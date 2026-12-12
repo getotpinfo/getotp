@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Flag } from '@/components/Flag';
+import { getCountry } from '@/lib/countries';
 
 type Country = { code: string; name: string; dial_code: string; active: boolean };
 type Service = { id: string; country_code: string; country_name: string; service_id: string; service_name: string; price_minor: number; active: boolean };
@@ -29,11 +31,13 @@ export default function CustomCatalogPage() {
     {message&&<div role="status" className="alert alert-success"><CheckCircle2 size={16}/> {message}</div>}
     {error&&<div role="alert" className="alert alert-error"><AlertTriangle size={16}/> {error}</div>}
     <section className="plan-edit"><h3>Add or update country</h3><div className="plan-grid">
-      <label className="field-label">ISO code<input className="input" placeholder="e.g. JP" maxLength={3} value={country.code} onChange={e=>setCountry({...country,code:e.target.value.toUpperCase()})}/></label>
+      <label className="field-label">ISO code<input className="input" placeholder="e.g. JP" maxLength={3} value={country.code} onChange={e=>{const code=e.target.value.toUpperCase();const known=getCountry(code);setCountry({code,name:country.name||(known?.name??''),dialCode:country.dialCode||(known?.dial??'')});}}/></label>
       <label className="field-label">Country name<input className="input" placeholder="Japan" value={country.name} onChange={e=>setCountry({...country,name:e.target.value})}/></label>
       <label className="field-label">Dial code<input className="input" placeholder="+81" value={country.dialCode} onChange={e=>setCountry({...country,dialCode:e.target.value})}/></label>
-    </div><button className="btn btn-primary btn-sm" disabled={busy} onClick={()=>void send('POST',{action:'country',...country})}><Plus size={14}/> Save country</button>
-    <div className="row" style={{gap:8,flexWrap:'wrap',marginTop:12}}>{countries.map(c=><span className="badge" key={c.code}>{c.code} · {c.name}{!c.active?' (hidden)':''} <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={()=>void send('PATCH',{countryCode:c.code,active:!c.active})}>{c.active?'Hide':'Show'}</button></span>)}</div></section>
+    </div>
+    {country.code.length>=2&&<p className="muted-note" style={{display:'flex',alignItems:'center',gap:8}}><Flag code={country.code} size={20}/> {getCountry(country.code)?`${getCountry(country.code)!.name} ${getCountry(country.code)!.dial}`:'No built-in flag for this code - a neutral globe will be shown.'}{getCountry(country.code)&&country.dialCode&&country.dialCode.replace(/^\+?/,'+')!==getCountry(country.code)!.dial?<span> - dial code differs from the standard {getCountry(country.code)!.dial}</span>:null}</p>}
+    <button className="btn btn-primary btn-sm" disabled={busy} onClick={()=>void send('POST',{action:'country',...country})}><Plus size={14}/> Save country</button>
+    <div className="row" style={{gap:8,flexWrap:'wrap',marginTop:12}}>{countries.map(c=><span className="badge" key={c.code}><Flag code={c.code} size={14}/> {c.code} · {c.name}{!c.active?' (hidden)':''} <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={()=>void send('PATCH',{countryCode:c.code,active:!c.active})}>{c.active?'Hide':'Show'}</button></span>)}</div></section>
     <section className="plan-edit"><h3>Add or update number listing</h3><p className="muted-note">Use the exact service ID from your connected SMS provider. Price is what customers pay, in USD.</p><div className="plan-grid">
       <label className="field-label">Country<select className="input" value={service.countryCode} onChange={e=>setService({...service,countryCode:e.target.value})}><option value="">Select country</option>{countries.filter(c=>c.active).map(c=><option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}</select></label>
       <label className="field-label">Provider service ID<input className="input" value={service.serviceId} onChange={e=>setService({...service,serviceId:e.target.value})} placeholder="e.g. wa"/></label>

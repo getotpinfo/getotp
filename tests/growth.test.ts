@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { applyPlanDiscount, dailyLimitReached, memberLabel } from '../lib/plans.ts';
+import { applyCostFloor, applyPlanDiscount, dailyLimitReached, memberLabel } from '../lib/plans.ts';
 import { referralReward } from '../lib/referrals.ts';
 import { signPendingLogin, verifyPendingLogin } from '../lib/auth/pending-login.ts';
 import { adminPermissions, hasAdminPermission } from '../lib/auth/permissions.ts';
@@ -74,4 +74,12 @@ test('device label and SMS code extraction', () => {
   assert.equal(describeDevice(null), 'Browser on unknown device');
   assert.equal(extractCode('Your code is 123-456. Do not share.'), '123456');
   assert.equal(extractCode('Hello'), undefined);
+});
+
+test('cost floor: a plan discount can never push the price below provider cost', () => {
+  assert.equal(applyCostFloor(applyPlanDiscount(100, 50), 100), 100);
+  assert.equal(applyCostFloor(150, 100), 150);
+  assert.equal(applyCostFloor(40, null), 40);
+  assert.equal(applyCostFloor(40, 0), 40);
+  assert.equal(applyCostFloor(40, Number.NaN), 40);
 });

@@ -6,9 +6,10 @@ import {
   Check, MessageSquare, Plus, ShieldCheck, ShoppingCart, Smartphone, Users, Wallet, Zap,
 } from 'lucide-react';
 import { Flag } from '@/components/Flag';
+import { PhoneNumber } from '@/components/PhoneNumber';
 import { CardHead, EmptyState, StatusPill } from '@/components/ui';
 import { useWorkspace } from '@/components/workspace';
-import { countryName, money, orderRef, timeAgo, statusTone, type OrderRecord } from '@/lib/ui/format';
+import { countryName, formatPhoneNumber, money, orderRef, timeAgo, statusTone, type OrderRecord } from '@/lib/ui/format';
 import { memberLabel } from '@/lib/plans';
 
 const DAY = 86_400_000;
@@ -241,7 +242,7 @@ export default function DashboardPage() {
                           <td>{orderRef(o.id)}</td>
                           <td><span className="cell-flag"><Flag code={o.countryCode} size={16} />{countryName(o.countryCode)}</span></td>
                           <td>{o.serviceName}</td>
-                          <td>{o.phoneNumber || 'Pending'}</td>
+                          <td><PhoneNumber number={o.phoneNumber} country={o.countryCode} size={16} /></td>
                           <td><StatusPill status={o.status} /></td>
                           <td className="faint">{timeAgo(o.createdAt, now)}</td>
                         </tr>
@@ -353,7 +354,7 @@ export default function DashboardPage() {
               {orders.slice(0, 5).map(o => (
                 <li key={o.id}>
                   <Flag code={o.countryCode} size={26} />
-                  <div><b>{countryName(o.countryCode)}</b><small>{o.serviceName}</small></div>
+                  <div><b>{countryName(o.countryCode)}</b><small>{o.serviceName}{o.phoneNumber ? ` · ${formatPhoneNumber(o.phoneNumber, o.countryCode)}` : ''}</small></div>
                   <StatusPill status={o.status} />
                   <small className="faint">{timeAgo(o.createdAt, now)}</small>
                 </li>

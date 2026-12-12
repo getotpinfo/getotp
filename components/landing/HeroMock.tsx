@@ -2,42 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { Check, CheckCircle2, Clock3, MessageSquareText, Radio, ShieldCheck, Smartphone, Zap } from 'lucide-react';
+import { Flag } from '@/components/Flag';
+import { DEMO_NUMBER_RECORDS, resolveDemoRecord } from '@/lib/countries';
 
-type DemoSession = {
-  service: string;
-  country: string;
-  flag: string;
-  number: string;
-  code: string;
-  receivedAt: string;
-};
-
-const services = ['Messaging', 'Social', 'Marketplace', 'Cloud'];
-const numberPool = [
-  '+1 (202) 555-0142', '+1 (415) 555-0176', '+1 (312) 555-0198', '+1 (646) 555-0117',
-  '+44 7700 900123', '+31 6 1234 5678', '+1 (628) 555-0291', '+1 (503) 555-0184',
-];
-const countries = [
-  { name: 'United States', flag: '🇺🇸' },
-  { name: 'United Kingdom', flag: '🇬🇧' },
-  { name: 'Netherlands', flag: '🇳🇱' },
-  { name: 'Canada', flag: '🇨🇦' },
-];
-const randomCode = () => String(Math.floor(100000 + Math.random() * 900000));
-const initialSessions: DemoSession[] = [
-  { service: 'Messaging', country: 'United States', flag: '🇺🇸', number: '+1 (202) 555-0142', code: '482193', receivedAt: 'just now' },
-  { service: 'Social', country: 'Canada', flag: '🇨🇦', number: '+1 (415) 555-0176', code: '716204', receivedAt: 'a moment ago' },
-  { service: 'Marketplace', country: 'United Kingdom', flag: '🇬🇧', number: '+44 7700 900123', code: '395821', receivedAt: 'just now' },
-  { service: 'Cloud', country: 'Netherlands', flag: '🇳🇱', number: '+31 6 1234 5678', code: '628407', receivedAt: 'a moment ago' },
-];
-
-function makeSessions(): DemoSession[] {
-  return services.map((service, index) => {
-    const country = countries[Math.floor(Math.random() * countries.length)];
-    const number = numberPool[Math.floor(Math.random() * numberPool.length)];
-    return { service, country: country.name, flag: country.flag, number, code: randomCode(), receivedAt: index % 2 === 0 ? 'just now' : 'a moment ago' };
-  });
-}
+/**
+ * ILLUSTRATIVE ONLY. These records are fictional sample numbers and are never allocated to customers.
+ * Each record is one complete unit (country, flag, dial code, number, service, code) taken from
+ * lib/countries.ts; nothing here is randomised independently, so a flag can never sit beside a number
+ * from a different country. Rendering is deterministic (first record on server and client), which
+ * avoids hydration mismatches; rotation only starts after mount.
+ */
+const RECORDS = DEMO_NUMBER_RECORDS.map(resolveDemoRecord);
+const ROTATE_MS = 4200;
+const STAGE_AGE = ['just now', 'a moment ago', 'just now', 'a moment ago'];
 
 const steps = [
   { title: 'Number assigned', detail: 'A line is ready', icon: Smartphone },
@@ -47,16 +24,22 @@ const steps = [
 ];
 
 export function HeroMock() {
-  const [sessions, setSessions] = useState<DemoSession[]>(initialSessions);
-  const [cycle, setCycle] = useState(0);
+  const [index, setIndex] = useState(0);
+  const record = RECORDS[index];
+
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setSessions(makeSessions());
-    const timer = window.setInterval(() => {
-      setSessions(makeSessions());
-      setCycle(value => value + 1);
-    }, 4200);
-    return () => window.clearInterval(timer);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: number | undefined;
+    const stop = () => { if (timer !== undefined) { window.clearInterval(timer); timer = undefined; } };
+    const sync = () => {
+      stop();
+      if (reduce.matches || document.hidden) return;
+      timer = window.setInterval(() => setIndex(value => (value + 1) % RECORDS.length), ROTATE_MS);
+    };
+    sync();
+    reduce.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => { stop(); reduce.removeEventListener('change', sync); document.removeEventListener('visibilitychange', sync); };
   }, []);
 
   return (
@@ -83,42 +66,42 @@ export function HeroMock() {
         })}
       </div>
 
-      <div className="demo-cards" key={cycle}>
-        {sessions.map((session, index) => (
-          <article className={`demo-card demo-card-${index + 1}`} key={`${session.service}-${index}`}>
+      <div className="demo-cards" key={index} data-demo-country={record.iso}>
+        {STAGE_AGE.map((receivedAt, stage) => (
+          <article className={`demo-card demo-card-${stage + 1}`} key={stage} data-demo="true">
             <span className="demo-sim-tag"><span /> PHYSICAL SIM</span>
             <div className="demo-service-row">
               <span className="demo-service-icon"><MessageSquareText size={19} /></span>
-              <span className="demo-service-copy"><b>{session.service}</b><small>Non-VoIP · {session.country}</small></span>
+              <span className="demo-service-copy"><b>{record.service}</b><small title={`${record.name} (${record.dial})`}>Non-VoIP · {record.name}</small></span>
               <span className="demo-live-pill">LIVE</span>
             </div>
             <div className="demo-card-rule" />
-            <div className="demo-number">{session.flag} <b>{session.number}</b></div>
-            <small className="demo-rented">Rented {session.receivedAt}</small>
+            <div className="demo-number"><Flag code={record.iso} size={16} title={`${record.name} flag`} /> <b>{record.number}</b></div>
+            <small className="demo-rented">Sample number · {receivedAt}</small>
 
-            {index === 0 && (
+            {stage === 0 && (
               <div className="demo-status-box"><span className="demo-spinner" /> <span>Allocating sample number…</span></div>
             )}
-            {index === 1 && (
+            {stage === 1 && (
               <div className="demo-waiting">
                 <span className="demo-signal"><i /><i /><i /><i /></span>
                 <span>Waiting for incoming SMS…</span>
                 <div className="demo-code-slots">{Array.from({ length: 6 }).map((_, i) => <i key={i} />)}</div>
               </div>
             )}
-            {index === 2 && (
+            {stage === 2 && (
               <div className="demo-received">
-                <div className="demo-message"><b>{session.service.toUpperCase()} · {session.receivedAt.toUpperCase()}</b><p>Your sample verification code is <strong>{session.code}</strong>. This is demonstration content.</p></div>
-                <div className="demo-digits">{session.code.split('').map((digit, i) => <i key={`${digit}-${i}`}>{digit}</i>)}</div>
+                <div className="demo-message"><b>{record.service.toUpperCase()} · {receivedAt.toUpperCase()}</b><p>Your sample verification code is <strong>{record.code}</strong>. This is demonstration content.</p></div>
+                <div className="demo-digits">{record.code.split('').map((digit, i) => <i key={`${digit}-${i}`}>{digit}</i>)}</div>
               </div>
             )}
-            {index === 3 && (
+            {stage === 3 && (
               <div className="demo-complete">
                 <div><Check size={15} /><span>Sample code received</span></div>
-                <div className="demo-digits success">{session.code.split('').map((digit, i) => <i key={`${digit}-${i}`}>{digit}</i>)}</div>
+                <div className="demo-digits success">{record.code.split('').map((digit, i) => <i key={`${digit}-${i}`}>{digit}</i>)}</div>
               </div>
             )}
-            <div className="demo-card-foot"><span><Check size={13} /></span>{index < 2 ? 'Listening for incoming SMS' : 'Sample message displayed'}</div>
+            <div className="demo-card-foot"><span><Check size={13} /></span>{stage < 2 ? 'Listening for incoming SMS' : 'Sample message displayed'}</div>
           </article>
         ))}
       </div>
@@ -127,7 +110,7 @@ export function HeroMock() {
         <div><span className="demo-metric-icon"><ShieldCheck size={20} /></span><span><b>Secure by design</b><small>Privacy-focused flows</small></span></div>
         <div><span className="demo-metric-icon"><Zap size={20} /></span><span><b>Real-time updates</b><small>Live status feedback</small></span></div>
         <div><span className="demo-metric-icon"><Clock3 size={20} /></span><span><b>Clear order status</b><small>Track every step</small></span></div>
-        <div className="demo-metric-note">Demo numbers and codes change automatically.</div>
+        <div className="demo-metric-note">Demo numbers are fictional samples, not real allocations.</div>
       </div>
     </section>
   );

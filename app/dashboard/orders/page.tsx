@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import Link from 'next/link';
 import { Check, Copy, Plus, RefreshCw, Repeat, Smartphone, Timer, XCircle } from 'lucide-react';
 import { Flag } from '@/components/Flag';
+import { PhoneNumber } from '@/components/PhoneNumber';
 import { EmptyState, PageHead, StatusPill } from '@/components/ui';
 import { useWorkspace } from '@/components/workspace';
 import { countryName, formatCountdown, LIVE_STATUSES, money, orderRef, timeAgo, type OrderRecord } from '@/lib/ui/format';
@@ -113,7 +114,7 @@ export default function OrdersPage() {
                         <td>{orderRef(o.id)}</td>
                         <td><span className="cell-flag"><Flag code={o.countryCode} size={18} />{countryName(o.countryCode)}</span></td>
                         <td>{o.serviceName}</td>
-                        <td>{o.phoneNumber || 'Pending'}</td>
+                        <td><PhoneNumber number={o.phoneNumber} country={o.countryCode} size={16} /></td>
                         <td><StatusPill status={o.status} />{left && !hasSms && <span className="countdown" title="Time left to receive an SMS"><Timer size={11} /> {left}</span>}</td>
                         <td>{money(o.priceMinor, o.currency)}</td>
                         <td className="faint">{timeAgo(o.createdAt, now)}</td>
@@ -121,7 +122,7 @@ export default function OrdersPage() {
                       {open === o.id && (
                         <tr className="detail"><td colSpan={7}>
                           <p className="detail-meta">{orderRef(o.id)} · {o.serviceName} · {money(o.priceMinor, o.currency)} · {timeAgo(o.createdAt, now)}</p>
-                          {o.phoneNumber && <p className="detail-number"><b>{o.phoneNumber}</b><button className="btn btn-outline btn-xs" onClick={() => void copy(o.phoneNumber ?? '', `n-${o.id}`)}>{copied === `n-${o.id}` ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy number</>}</button></p>}
+                          {o.phoneNumber && <p className="detail-number"><PhoneNumber number={o.phoneNumber} country={o.countryCode} size={20} bold /><button className="btn btn-outline btn-xs" onClick={() => void copy(o.phoneNumber ?? '', `n-${o.id}`)}>{copied === `n-${o.id}` ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy number</>}</button></p>}
                           {hasSms ? (
                             <ul className="sms-list">{o.messages!.map(m => (
                               <li key={m.id}>

@@ -33,6 +33,10 @@ else if (rawKey) keyBytes = Buffer.from(rawKey, 'base64');
 if (keyBytes.length !== 32) errors.push('ENCRYPTION_KEY must encode exactly 32 random bytes (64 hex characters or base64)');
 
 if (process.env.GETOTP_DEMO_MODE === 'true') errors.push('GETOTP_DEMO_MODE must be false or unset in production');
+{
+  const markup = Number(process.env.PRICE_MARKUP_PERCENT ?? 0);
+  if (!Number.isFinite(markup) || markup < 50) warnings.push('PRICE_MARKUP_PERCENT is below the largest plan discount (50%). The server floors the price at provider cost, but discounted customers will be refused or pay more than the displayed price until the markup is raised.');
+}
 if (process.env.NODE_ENV !== 'production') warnings.push('NODE_ENV is not production; this is a preflight check, not a production runtime check');
 if (process.env.GETOTP_LIVE_PAYMENTS_ENABLED !== 'true') warnings.push('Live payments are locked; this is the safe pre-launch default');
 

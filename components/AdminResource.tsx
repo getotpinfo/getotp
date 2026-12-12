@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, LoaderCircle, RefreshCw, XCircle } from 'lucide-react';
 import { countryName } from '@/lib/ui/format';
+import { Flag } from '@/components/Flag';
 
 const META: Record<string, { title: string; desc: string }> = {
   users: { title: 'Users', desc: 'Customer and staff accounts. Suspending revokes all active sessions.' },
@@ -44,14 +45,14 @@ export function AdminResource({ resource }: { resource: string }) {
         const r = await fetch('/api/catalog', { cache: 'no-store' }); const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'The catalog is unavailable.');
         const list: { name: string; countryCode: string; priceMinor: number; currency: string; available: boolean }[] = d.services ?? [];
-        const map = new Map<string, { name: string; count: number; from: number; available: number; currency: string }>();
+        const map = new Map<string, { code: string; name: string; count: number; from: number; available: number; currency: string }>();
         for (const s of list) {
           const key = resource === 'services' ? s.name : s.countryCode.toUpperCase();
-          const e = map.get(key) ?? { name: resource === 'services' ? s.name : countryName(s.countryCode), count: 0, from: Infinity, available: 0, currency: s.currency };
+          const e = map.get(key) ?? { code: s.countryCode.toUpperCase(), name: resource === 'services' ? s.name : countryName(s.countryCode), count: 0, from: Infinity, available: 0, currency: s.currency };
           e.count += 1; e.from = Math.min(e.from, s.priceMinor); if (s.available) e.available += 1; map.set(key, e);
         }
         setColumns([{ key: 'name', label: resource === 'services' ? 'Service' : 'Country' }, { key: 'count', label: resource === 'services' ? 'Countries' : 'Services' }, { key: 'available', label: 'Available' }, { key: 'from', label: 'From' }]);
-        setRows([...map.values()].sort((a, b) => b.count - a.count).map(e => ({ name: e.name, count: e.count, available: e.available, from: `${(e.from / 100).toFixed(2)} ${e.currency}` })));
+        setRows([...map.values()].sort((a, b) => b.count - a.count).map(e => ({ code: resource === 'countries' ? e.code : null, name: e.name, count: e.count, available: e.available, from: `${(e.from / 100).toFixed(2)} ${e.currency}` })));
       } else {
         const r = await fetch(`/api/admin/data?resource=${resource}`, { credentials: 'same-origin', cache: 'no-store' }); const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Unable to load this listing.');
@@ -120,7 +121,7 @@ export function AdminResource({ resource }: { resource: string }) {
             <tbody>
               {shown.map((r, i) => (
                 <tr key={String(r.id ?? i)}>
-                  {columns.map(c => <td key={c.key}>{c.key === 'status' ? <span className={`pill pill-${['active', 'completed', 'enabled'].includes(String(r[c.key])) ? 'active' : ['suspended', 'failed', 'expired', 'cancelled'].includes(String(r[c.key])) ? 'expired' : 'wait'}`}>{String(r[c.key])}</span> : fmtDate(r[c.key])}</td>)}
+                  {columns.map(c => <td key={c.key}>{c.key === 'status' ? <span className={`pill pill-${['active', 'completed', 'enabled'].includes(String(r[c.key])) ? 'active' : ['suspended', 'failed', 'expired', 'cancelled'].includes(String(r[c.key])) ? 'expired' : 'wait'}`}>{String(r[c.key])}</span> : resource === 'countries' && c.key === 'name' && r.code ? <span className="cell-flag"><Flag code={String(r.code)} size={18} />{fmtDate(r[c.key])}</span> : fmtDate(r[c.key])}</td>)}
                   {resource === 'risk' && <td>{perms.includes('risk:manage') && <button className="btn btn-outline btn-xs" disabled={busy === r.id} onClick={() => void setLimit(r)}>Set limit</button>}</td>}
                   {resource === 'users' && <td className="row-actions">{r.role === 'customer' && perms.includes('users:manage') && plans.length > 0 && <select className="mini-select" aria-label={`Plan for ${r.email}`} value={String(r.plan)} disabled={busy === r.id} onChange={e => void setPlan(r, e.target.value)}>{plans.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}{r.role === 'customer' && perms.includes('users:manage') && (r.status === 'suspended'
                     ? <button className="btn btn-outline btn-xs" disabled={busy === r.id} onClick={() => void setStatus(r, 'active')}>Reactivate</button>

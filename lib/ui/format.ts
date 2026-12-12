@@ -1,4 +1,4 @@
-/** Shared, UI-only helpers (formatting + country metadata). No server imports. */
+/** Shared, UI-only helpers (formatting). Country metadata: lib/countries.ts. No server imports. */
 
 export type OrderRecord = {
   id: string;
@@ -47,36 +47,8 @@ export function timeAgo(iso: string, now = Date.now()): string {
   return `${days}d ago`;
 }
 
-export const COUNTRIES: Record<string, { name: string; dial: string }> = {
-  US: { name: 'United States', dial: '+1' },
-  CA: { name: 'Canada', dial: '+1' },
-  GB: { name: 'United Kingdom', dial: '+44' },
-  DE: { name: 'Germany', dial: '+49' },
-  AU: { name: 'Australia', dial: '+61' },
-  FR: { name: 'France', dial: '+33' },
-  NL: { name: 'Netherlands', dial: '+31' },
-  ES: { name: 'Spain', dial: '+34' },
-  IT: { name: 'Italy', dial: '+39' },
-  PL: { name: 'Poland', dial: '+48' },
-  SE: { name: 'Sweden', dial: '+46' },
-  IN: { name: 'India', dial: '+91' },
-  AE: { name: 'United Arab Emirates', dial: '+971' },
-  SA: { name: 'Saudi Arabia', dial: '+966' },
-  CH: { name: 'Switzerland', dial: '+41' },
-  KR: { name: 'South Korea', dial: '+82' },
-  CN: { name: 'China', dial: '+86' },
-  NG: { name: 'Nigeria', dial: '+234' },
-  BR: { name: 'Brazil', dial: '+55' },
-  MX: { name: 'Mexico', dial: '+52' },
-  ID: { name: 'Indonesia', dial: '+62' },
-  PH: { name: 'Philippines', dial: '+63' },
-  TR: { name: 'Türkiye', dial: '+90' },
-  UA: { name: 'Ukraine', dial: '+380' },
-  ZA: { name: 'South Africa', dial: '+27' },
-};
-
-export const countryName = (code: string, fallback?: string) => COUNTRIES[code?.toUpperCase()]?.name ?? fallback ?? code?.toUpperCase();
-export const countryDial = (code: string) => COUNTRIES[code?.toUpperCase()]?.dial ?? '';
+/** Country metadata now lives in lib/countries.ts (single source of truth); re-exported for existing importers. */
+export { COUNTRIES, countryName, countryDial, formatPhoneNumber } from '../countries.ts';
 
 export type StatusTone = 'active' | 'done' | 'expired' | 'wait';
 export function statusTone(status: string): StatusTone {

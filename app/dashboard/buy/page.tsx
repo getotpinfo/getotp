@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, LoaderCircle, MessageSquare, Route, Searc
 import { Flag } from '@/components/Flag';
 import { useWorkspace } from '@/components/workspace';
 import { countryDial, countryName, money } from '@/lib/ui/format';
+import { getCountry } from '@/lib/countries';
 
 type Service = { id: string; name: string; country: string; countryCode: string; priceMinor: number; currency: string; available: boolean; dialCode?: string };
 type CountryOption = { code: string; name: string; dial: string; services: number; availableServices: number; from: number; currency: string };
@@ -73,7 +74,7 @@ export default function BuyNumberPage() {
     }
     for (const s of catalog) {
       const code = s.countryCode.toUpperCase();
-      const row = map.get(code) ?? { code, name: s.country || countryName(code), dial: s.dialCode || countryDial(code), services: 0, availableServices: 0, from: Infinity, currency: s.currency };
+      const row = map.get(code) ?? { code, name: getCountry(code)?.name ?? (s.country || countryName(code)), dial: countryDial(code) || s.dialCode || '', services: 0, availableServices: 0, from: Infinity, currency: s.currency };
       row.services += 1;
       if (s.available) { row.availableServices += 1; row.from = Math.min(row.from, s.priceMinor); }
       map.set(code, row);

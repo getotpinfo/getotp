@@ -126,6 +126,9 @@ h1, h2, h3, h4, h5, p { margin: 0; }
 .table tr.clickable:hover td { background: var(--surface-2); }
 .table tr.detail td { background: var(--surface-2); white-space: normal; }
 .cell-flag { display: inline-flex; align-items: center; gap: 7px; }
+.phone-number { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.phone-number.is-pending { color: var(--faint); }
+.flag { vertical-align: middle; }
 .detail-number { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
 .sms-list { display: grid; gap: 8px; }
 .sms-list li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }

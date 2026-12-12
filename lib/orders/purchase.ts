@@ -2,7 +2,7 @@ import { catalogWithProvider, customerQuote, purchaseWithFallback, providerCostU
 import { getPool } from '@/lib/db/pool';
 import { encryptField } from '@/lib/security/field-encryption';
 import { addReconciliationTask, insertAllocatingOrder, markProviderAllocation, publicOrder, readWalletBalance, readVerifiedDepositTotal, refundOrder } from '@/lib/orders/persistence';
-import { applyPlanDiscount, dailyLimitReached } from '@/lib/plans';
+import { applyCostFloor, applyPlanDiscount, dailyLimitReached } from '@/lib/plans';
 import { readMinimumDepositMinor } from '@/lib/payments/minimum-deposit';
 import { meetsDepositRequirement } from '@/lib/payments/deposit-policy';
 
@@ -53,7 +53,9 @@ export async function executePurchase(userId: string, input: PurchaseInput, idem
       [country, rawService.id]);
     const retailPriceMinor = customPrice.rows[0] ? Number(customPrice.rows[0].price_minor) : service.priceMinor;
     if (!Number.isSafeInteger(retailPriceMinor) || retailPriceMinor <= 0) return { status: 503, body: { error: 'This service has an invalid configured price.' } };
-    const chargeMinor = applyPlanDiscount(retailPriceMinor, policy.discountPercent);
+    const discountedMinor = applyPlanDiscount(retailPriceMinor, policy.discountPercent);
+    // Admin-set custom prices are explicit; for provider-catalogue prices never sell below the provider's cost.
+    const chargeMinor = customPrice.rows[0] ? discountedMinor : applyCostFloor(discountedMinor, providerCostUsdMinor(rawService, sourced.source));
     if (chargeMinor > input.maxPriceMinor) return { status: 409, body: { error: 'The service price changed. Refresh the catalog before purchasing.' } };
 
     encryptField('getotp-encryption-preflight');
