@@ -58,6 +58,29 @@ export async function POST(request: NextRequest) {
         [admin.id,`${countryCode}:${serviceId}`,JSON.stringify({serviceName,priceMinor:price})]);
       return NextResponse.json({ ok: true }, { headers: H });
     }
+    if (action === 'bulk') {
+      const codes = Array.isArray(body.countryCodes) ? [...new Set((body.countryCodes as unknown[]).map(c => clean(c, 3).toUpperCase()))].filter(c => /^[A-Z]{2,3}$/.test(c)) : [];
+      const raw = Array.isArray(body.items) ? (body.items as unknown[]) : [];
+      if (!codes.length || codes.length > 60 || !raw.length || raw.length > 100) return NextResponse.json({ error: 'Choose 1-60 countries and 1-100 services.' }, { status: 400, headers: H });
+      const items = raw.map(r => r as Record<string, unknown>).map(r => ({ serviceId: clean(r.serviceId, 120), serviceName: clean(r.serviceName, 100), priceMinor: Number(r.priceMinor) }));
+      if (items.some(i => !/^[a-zA-Z0-9._:-]{1,120}$/.test(i.serviceId) || !i.serviceName || !Number.isSafeInteger(i.priceMinor) || i.priceMinor < 1 || i.priceMinor > 100000000)) {
+        return NextResponse.json({ error: 'Every service needs a valid id, name and USD price.' }, { status: 400, headers: H });
+      }
+      const known = await pool.query<{ code: string }>('SELECT code FROM custom_countries WHERE code = ANY($1::text[])', [codes]);
+      const missing = codes.filter(c => !known.rows.some(r => r.code === c));
+      if (missing.length) return NextResponse.json({ error: `Create these countries first: ${missing.join(', ')}.` }, { status: 409, headers: H });
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        for (const code of codes) for (const i of items) {
+          await client.query(`INSERT INTO custom_catalog_services(country_code,service_id,service_name,price_minor,active) VALUES($1,$2,$3,$4,true)
+            ON CONFLICT(country_code,service_id) DO UPDATE SET service_name=EXCLUDED.service_name,price_minor=EXCLUDED.price_minor,active=true,updated_at=now()`, [code, i.serviceId, i.serviceName, i.priceMinor]);
+        }
+        await client.query(`INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,metadata) VALUES($1,'custom_service.bulk_saved','catalog_service','bulk',$2::jsonb)`, [admin.id, JSON.stringify({ countries: codes, services: items.length })]);
+        await client.query('COMMIT');
+      } catch (e) { await client.query('ROLLBACK').catch(() => undefined); throw e; } finally { client.release(); }
+      return NextResponse.json({ ok: true, saved: codes.length * items.length }, { headers: H });
+    }
     return NextResponse.json({ error: 'Unknown action.' }, { status: 400, headers: H });
   } catch { return NextResponse.json({ error: 'The custom catalogue item could not be saved.' }, { status: 503, headers: H }); }
 }
@@ -98,7 +121,12 @@ export async function DELETE(request: NextRequest) {
   const id = clean(body?.id, 64);
   const code = clean(body?.countryCode, 3).toUpperCase();
   try {
-    if (id) await getPool().query('DELETE FROM custom_catalog_services WHERE id=$1', [id]);
+    const ids = Array.isArray(body?.ids) ? (body.ids as unknown[]).map(v => clean(v, 64)).filter(v => /^[0-9a-f-]{36}$/i.test(v)).slice(0, 500) : [];
+    if (ids.length) {
+      await getPool().query('DELETE FROM custom_catalog_services WHERE id = ANY($1::uuid[])', [ids]);
+      await getPool().query(`INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,metadata) VALUES($1,'custom_service.bulk_removed','catalog_service','bulk',$2::jsonb)`, [admin.id, JSON.stringify({ count: ids.length })]);
+    }
+    else if (id) await getPool().query('DELETE FROM custom_catalog_services WHERE id=$1', [id]);
     else if (/^[A-Z]{2,3}$/.test(code)) { await getPool().query('UPDATE custom_countries SET active=false,updated_at=now() WHERE code=$1', [code]); await getPool().query('UPDATE landing_countries SET active=false WHERE code=$1', [code]); }
     else return NextResponse.json({ error: 'Specify a service or country.' }, { status: 400, headers: H });
     return NextResponse.json({ ok: true }, { headers: H });

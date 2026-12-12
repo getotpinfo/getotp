@@ -122,7 +122,7 @@ export default async function LandingPage() {
           <h2 className="l-h3">{countryCount ? `Numbers Available in ${countryCount} Countries` : 'Numbers Available Worldwide'}</h2>
           <p className="l-panel-sub">Browse virtual numbers across Asia, the Middle East, Europe and the Americas, including India, China, South Korea, the UAE, Saudi Arabia, Switzerland, Mexico and the USA. Availability depends on live provider inventory.</p>
           <div className="l-search"><Search size={15} /><span>Search countries...</span></div>
-          <ul className="l-country-list">
+          <ul className="l-country-list" tabIndex={0} aria-label="Countries (scrollable)">
             {countries.map(c => (
               <li key={c.code}><Flag code={c.code} size={26} /><b>{c.name}</b><span>{c.dial}</span><span>{c.services !== null ? `${c.services} services` : ''}</span><em>{c.fromMinor !== null ? `From ${formatPlanPrice(c.fromMinor)}` : ''}</em></li>
             ))}

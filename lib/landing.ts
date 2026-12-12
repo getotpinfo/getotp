@@ -2,13 +2,16 @@ import { getPool } from '@/lib/db/pool';
 import { FAQS } from '@/lib/ui/faqs';
 import { COUNTRIES } from '@/lib/ui/format';
 import { catalog } from '@/lib/providers';
+import { padServiceNames } from '@/lib/popular-services';
+import { COUNTRY_LIST } from '@/lib/countries';
 import { summarizeCatalog } from '@/lib/landing-stats';
 
 export type LandingFaq = { question: string; answer: string };
 export type LandingCountry = { code: string; name: string; dial: string; services: number | null; fromMinor: number | null };
 export type LandingContent = { faqs: LandingFaq[]; countries: LandingCountry[]; countryCount: number | null; serviceNames: string[] };
 
-const DEFAULT_CODES = ['US', 'IN', 'CN', 'KR', 'ID', 'PH', 'AE', 'SA', 'CH', 'MX', 'CA', 'GB', 'DE', 'AU'];
+const PRIORITY_CODES = ['US', 'IN', 'CN', 'KR', 'ID', 'PH', 'AE', 'SA', 'CH', 'MX', 'CA', 'GB', 'DE', 'AU'];
+const DEFAULT_CODES = [...PRIORITY_CODES, ...COUNTRY_LIST.map(c => c.iso).filter(c => !PRIORITY_CODES.includes(c))];
 
 async function liveCatalogStats() {
   try {
@@ -44,5 +47,5 @@ export async function getLandingContent(): Promise<LandingContent> {
     const meta = customMeta[code] ?? COUNTRIES[code] ?? { name: code, dial: '' };
     return { code, name: meta.name, dial: meta.dial, services: s ? s.services : null, fromMinor: s ? s.from : null };
   });
-  return { faqs, countries, countryCount: live.stats && live.stats.size > 0 ? live.stats.size : null, serviceNames: live.serviceNames };
+  return { faqs, countries, countryCount: live.stats && live.stats.size > 0 ? live.stats.size : null, serviceNames: padServiceNames(live.serviceNames) };
 }

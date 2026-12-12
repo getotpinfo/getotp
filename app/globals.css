@@ -494,7 +494,8 @@ h1, h2, h3, h4, h5, p { margin: 0; }
 .l-h3 { margin-top: 10px; font-size: 19px; font-weight: 800; letter-spacing: -.015em; color: var(--ink); }
 .l-panel-sub { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
 .l-search { display: flex; align-items: center; gap: 9px; height: 42px; margin-top: 18px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: #98a4ba; font-size: 12.5px; }
-.l-country-list { margin-top: 6px; }
+.l-country-list { margin-top: 6px; max-height: 440px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.l-country-list:focus-visible { outline: 2px solid var(--brand, #F92B46); outline-offset: 2px; }
 .l-country-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 44px 84px 78px; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; }
 .l-country-list b { font-weight: 600; color: var(--ink); }
 .l-country-list span { color: var(--muted); font-size: 12px; }
