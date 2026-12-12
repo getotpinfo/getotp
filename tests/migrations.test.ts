@@ -16,3 +16,12 @@ test('migration runner discovers every numbered SQL migration dynamically', asyn
   assert.ok(migrations.includes('0018_crypto_sender_binding.sql'));
   assert.equal(new Set(migrations).size, migrations.length);
 });
+
+test('expanded catalogue migration seeds broad countries and priced common services', async () => {
+  assert.ok(migrations.includes('0019_catalog_expansion.sql'));
+  const sql = await readFile(new URL('../db/migrations/0019_catalog_expansion.sql', import.meta.url), 'utf8');
+  for (const code of ['US','CA','GB','DE','AU','IN','AE','BR','MX','JP']) assert.match(sql, new RegExp(`\\('${code}'`));
+  for (const service of ['WhatsApp','Telegram','Google','Facebook','Instagram','TikTok','Discord','PayPal','OpenAI']) assert.match(sql, new RegExp(service));
+  assert.match(sql, /ON CONFLICT\(country_code,service_id\) DO NOTHING/);
+  assert.match(sql, /exact country\/service pair as available/);
+});

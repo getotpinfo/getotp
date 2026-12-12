@@ -47,12 +47,20 @@ export function AdminResource({ resource }: { resource: string }) {
         const list: { name: string; countryCode: string; priceMinor: number; currency: string; available: boolean }[] = d.services ?? [];
         const map = new Map<string, { code: string; name: string; count: number; from: number; available: number; currency: string }>();
         for (const s of list) {
-          const key = resource === 'services' ? s.name : s.countryCode.toUpperCase();
-          const e = map.get(key) ?? { code: s.countryCode.toUpperCase(), name: resource === 'services' ? s.name : countryName(s.countryCode), count: 0, from: Infinity, available: 0, currency: s.currency };
+          const code = s.countryCode.toUpperCase();
+          const key = resource === 'services' ? s.name : code;
+          const e = map.get(key) ?? { code, name: resource === 'services' ? s.name : countryName(code), count: 0, from: Infinity, available: 0, currency: s.currency };
           e.count += 1; e.from = Math.min(e.from, s.priceMinor); if (s.available) e.available += 1; map.set(key, e);
         }
+        // Include admin-configured countries even when no service has been added yet.
+        if (resource === 'countries') {
+          for (const c of (d.countries ?? []) as { code: string; name: string }[]) {
+            const code = c.code.toUpperCase();
+            if (!map.has(code)) map.set(code, { code, name: c.name || countryName(code), count: 0, from: Infinity, available: 0, currency: 'USD' });
+          }
+        }
         setColumns([{ key: 'name', label: resource === 'services' ? 'Service' : 'Country' }, { key: 'count', label: resource === 'services' ? 'Countries' : 'Services' }, { key: 'available', label: 'Available' }, { key: 'from', label: 'From' }]);
-        setRows([...map.values()].sort((a, b) => b.count - a.count).map(e => ({ code: resource === 'countries' ? e.code : null, name: e.name, count: e.count, available: e.available, from: `${(e.from / 100).toFixed(2)} ${e.currency}` })));
+        setRows([...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map(e => ({ code: resource === 'countries' ? e.code : null, name: e.name, count: e.count, available: e.available, from: Number.isFinite(e.from) ? `${(e.from / 100).toFixed(2)} ${e.currency}` : '—' })));
       } else {
         const r = await fetch(`/api/admin/data?resource=${resource}`, { credentials: 'same-origin', cache: 'no-store' }); const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Unable to load this listing.');

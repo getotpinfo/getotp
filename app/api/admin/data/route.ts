@@ -70,7 +70,10 @@ const REQUIRED: Record<string, AdminPermission> = {
 const flag = (name: string) => Boolean(process.env[name]);
 
 export async function GET(request: NextRequest) {
-  const resource = request.nextUrl.searchParams.get('resource') ?? '';
+  const requestedResource = request.nextUrl.searchParams.get('resource') ?? '';
+  // The UI route is /admin/settings; accept that canonical key as an alias for the
+  // configuration-health endpoint. Keep `system` for backwards compatibility.
+  const resource = requestedResource === 'settings' ? 'system' : requestedResource;
   const needed: AdminPermission = REQUIRED[resource] ?? 'risk:manage';
   const allowed = resource === 'system' ? await getAdminUser(request) : await getUserWithPermission(request, needed);
   if (!allowed) return NextResponse.json({ error: 'You do not have access to this page.' }, { status: 403, headers: H });

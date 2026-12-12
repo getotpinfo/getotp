@@ -21,8 +21,11 @@ export async function GET(request: NextRequest) {
               p.id AS payment_id,p.provider,p.provider_reference,p.amount_minor,p.currency,p.status AS payment_status,u.email
          FROM payment_reconciliation_tasks t JOIN payments p ON p.id=t.payment_id JOIN users u ON u.id=p.user_id
         WHERE t.status=$1 ORDER BY t.created_at ASC LIMIT 100`, [status]);
-    return NextResponse.json({ tasks: result.rows }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch { return NextResponse.json({ error: 'Reconciliation queue is temporarily unavailable.' }, { status: 503 }); }
+    return NextResponse.json({ tasks: result.rows, count: result.rowCount ?? result.rows.length }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    console.error('[admin/reconciliation] queue load failed:', error);
+    return NextResponse.json({ error: 'Reconciliation queue is unavailable. Confirm database migrations 0008_payment_reconciliation.sql and the payment tables have been applied.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
 }
 
 export async function PATCH(request: NextRequest) {
