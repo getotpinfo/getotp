@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, LoaderCircle, RefreshCw, XCircle } from 'lucide-react';
 import { countryName } from '@/lib/ui/format';
 import { Flag } from '@/components/Flag';
@@ -114,7 +115,10 @@ export function AdminResource({ resource }: { resource: string }) {
     <div className="admin-card card wide">
       <div className="admin-card-head">
         <div><h2>{meta.title}</h2><p>{meta.desc}</p></div>
-        <button className="btn btn-outline btn-sm" onClick={() => void load()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />} Refresh</button>
+        <div className="admin-resource-actions">
+          {(resource === 'services' || resource === 'countries') && perms.includes('providers:manage') && <Link className="btn btn-primary btn-sm" href="/admin/custom-catalog">Manage {resource === 'services' ? 'services' : 'countries'} <span aria-hidden="true">→</span></Link>}
+          <button className="btn btn-outline btn-sm" onClick={() => void load()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />} Refresh</button>
+        </div>
       </div>
       {message && <div role="status" className="alert alert-success"><CheckCircle2 size={16} /> {message}</div>}
       {error && <div role="alert" className="alert alert-error"><AlertTriangle size={16} /> {error}</div>}

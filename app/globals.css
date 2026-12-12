@@ -1355,3 +1355,26 @@ body { letter-spacing: -.008em; }
 @media (prefers-reduced-motion: reduce) {
   .l-header, .l-header-cta .btn, .l-menu-btn { transition: none; }
 }
+
+
+/* Mobile stability: prevent Safari's automatic focus zoom on form controls and
+   keep admin content inside the viewport without changing user zoom settings. */
+@media (max-width: 768px) {
+  html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+  input, select, textarea, button, .input, .mini-select, .fee-input,
+  .select-wrap select, .auth-form input, .plan-edit textarea {
+    font-size: 16px !important;
+    touch-action: manipulation;
+  }
+  .admin-body-wrap, .admin-content, .admin-card, .admin-card.wide { min-width: 0; max-width: 100%; }
+  .admin-content { overflow-x: clip; padding-left: 12px; padding-right: 12px; }
+  .admin-card { padding: 14px; }
+  .admin-card-head { align-items: flex-start; flex-wrap: wrap; }
+  .admin-resource-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+  .admin-resource-actions > * { min-height: 40px; }
+  .admin-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+  .admin-toolbar > div { min-width: 0; max-width: 100%; }
+  .table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .admin-content, .admin-top { overflow-anchor: none; }
+  .admin-side { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+}

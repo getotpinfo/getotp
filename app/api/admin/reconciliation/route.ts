@@ -16,6 +16,27 @@ export async function GET(request: NextRequest) {
   try {
     const status = request.nextUrl.searchParams.get('status') || 'pending';
     if (!['pending', 'resolved', 'failed', 'dismissed'].includes(status)) return NextResponse.json({ error: 'Invalid status filter.' }, { status: 400 });
+    // Diagnose schema readiness before querying the queue so the admin sees the
+    // exact missing migration/table rather than a misleading generic empty state.
+    const readiness = await getPool().query<{ tasks: string | null; attempts: string | null; payments: string | null; users: string | null; migration_table: string | null }>(
+      `SELECT to_regclass('public.payment_reconciliation_tasks')::text AS tasks,
+              to_regclass('public.payment_reconciliation_attempts')::text AS attempts,
+              to_regclass('public.payments')::text AS payments,
+              to_regclass('public.users')::text AS users,
+              to_regclass('public.getotp_schema_migrations')::text AS migration_table`
+    );
+    const schema = readiness.rows[0];
+    let migrationApplied = false;
+    if (schema?.migration_table) {
+      const migration = await getPool().query<{ applied: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM getotp_schema_migrations WHERE name='0008_payment_reconciliation.sql') AS applied`
+      );
+      migrationApplied = Boolean(migration.rows[0]?.applied);
+    }
+    if (!schema?.tasks || !schema?.attempts || !schema?.payments || !schema?.users || !migrationApplied) {
+      const missing = [!schema?.migration_table && 'getotp_schema_migrations tracking table', !migrationApplied && '0008_payment_reconciliation.sql migration record', !schema?.tasks && 'payment_reconciliation_tasks table', !schema?.attempts && 'payment_reconciliation_attempts table', !schema?.payments && 'payments table', !schema?.users && 'users table'].filter(Boolean);
+      return NextResponse.json({ error: `Reconciliation database is not ready. Missing: ${missing.join(', ')}. Run npm run db:migrate using the production DATABASE_URL configured for this Vercel project, then refresh.` }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
     const result = await getPool().query(
       `SELECT t.id AS task_id,t.reason,t.status AS task_status,t.attempts,t.last_attempt_at,t.resolution_note,t.created_at,
               p.id AS payment_id,p.provider,p.provider_reference,p.amount_minor,p.currency,p.status AS payment_status,u.email
@@ -24,7 +45,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ tasks: result.rows, count: result.rowCount ?? result.rows.length }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[admin/reconciliation] queue load failed:', error);
-    return NextResponse.json({ error: 'Reconciliation queue is unavailable. Confirm database migrations 0008_payment_reconciliation.sql and the payment tables have been applied.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ error: 'Reconciliation queue could not be queried. Check database connectivity and the payments/user schema, then inspect the server log for the SQL error.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }
 
