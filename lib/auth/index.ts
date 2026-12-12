@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { getPool } from '@/lib/db/pool';
+import { deliverBrandedEmail } from '@/lib/email';
 
 const scrypt = promisify(scryptCallback);
 const SESSION_COOKIE = 'getotp_session';
@@ -53,32 +54,28 @@ export function clearSessionCookie(response: import('next/server').NextResponse)
 }
 
 export async function sendVerificationEmail(email: string, name: string, token: string) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.AUTH_FROM_EMAIL;
-  if (!apiKey || !from) throw new Error('Email verification is not configured.');
   const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
   const verifyUrl = `${base}/api/auth/verify?token=${encodeURIComponent(token)}`;
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [email], subject: 'Verify your getotp account', html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101a31"><h1>Welcome to getotp</h1><p>Hello ${escapeHtml(name)},</p><p>Confirm your email address to activate your getotp account.</p><p><a href="${verifyUrl}" style="display:inline-block;background:#f53646;color:white;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Verify email address</a></p><p>If you did not create this account, you can ignore this message.</p><p style="color:#64748b;font-size:12px">This link expires in 30 minutes.</p></div>` }),
+  await deliverBrandedEmail({
+    to: email, subject: 'Verify your getotp account', eyebrow: 'WELCOME TO GETOTP',
+    preheader: 'One quick step to activate your GetOTP account.', heading: 'Verify your email address',
+    paragraphs: [`Hello ${name},`, 'Thanks for creating a getotp account. Confirm your email address to activate your account and get started.'],
+    cta: { label: 'Verify email address', url: verifyUrl },
+    note: 'If you did not create this account, you can ignore this message. This verification link expires in 30 minutes.',
   });
-  if (!response.ok) throw new Error('Could not send verification email.');
 }
 
-function escapeHtml(value: string) { return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!)); }
 export { SESSION_COOKIE };
 
 
 export async function sendPasswordResetEmail(email: string, name: string, token: string) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.AUTH_FROM_EMAIL;
-  if (!apiKey || !from) throw new Error('Password reset email is not configured.');
   const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
   const resetUrl = `${base}/reset-password?token=${encodeURIComponent(token)}`;
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [email], subject: 'Reset your getotp password', html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101a31"><h1>Reset your password</h1><p>Hello ${escapeHtml(name)},</p><p>Use the link below to choose a new password.</p><p><a href="${resetUrl}" style="display:inline-block;background:#f53646;color:white;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Reset password</a></p><p>If you did not request this, you can ignore this message.</p><p style="color:#64748b;font-size:12px">This link expires in 30 minutes and can only be used once.</p></div>` }),
-    signal: AbortSignal.timeout(10000),
+  await deliverBrandedEmail({
+    to: email, subject: 'Reset your getotp password', eyebrow: 'ACCOUNT SECURITY',
+    preheader: 'A secure link to reset your getotp password.', heading: 'Reset your password',
+    paragraphs: [`Hello ${name},`, 'We received a request to reset the password for your getotp account. Use the button below to choose a new password.'],
+    cta: { label: 'Reset password', url: resetUrl },
+    note: 'If you did not request a password reset, you can ignore this email. This link expires in 30 minutes and can only be used once.',
   });
-  if (!response.ok) throw new Error('Could not send password reset email.');
 }

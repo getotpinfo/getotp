@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getUserWithPermission, hasTrustedOrigin } from '@/lib/auth/admin';
 import { getPool } from '@/lib/db/pool';
-import { emailEscape, sendEmail } from '@/lib/email';
+import { sendEmail } from '@/lib/email';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const H = { 'Cache-Control': 'no-store' };
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     if (!t.rows[0]) return NextResponse.json({ error: 'Ticket not found.' }, { status: 404, headers: H });
     await getPool().query('INSERT INTO support_messages (ticket_id,author_id,is_staff,body) VALUES ($1,$2,true,$3)', [parsed.data.ticketId, staff.id, parsed.data.body]);
     await getPool().query("UPDATE support_tickets SET status='answered',updated_at=now() WHERE id=$1", [parsed.data.ticketId]);
-    if (t.rows[0].email_notifications) await sendEmail({ to: t.rows[0].email, subject: `Re: ${t.rows[0].subject}`, heading: 'We replied to your support ticket', paragraphs: [`Hello ${emailEscape(t.rows[0].name)},`, 'Our team replied to your ticket. Open it to read the reply.'], cta: { label: 'View ticket', path: '/dashboard/support' } }).catch(() => undefined);
+    if (t.rows[0].email_notifications) await sendEmail({ to: t.rows[0].email, subject: `Re: ${t.rows[0].subject}`, heading: 'We replied to your support ticket', paragraphs: [`Hello ${t.rows[0].name},`, 'Our team replied to your ticket. Open it to read the reply.'], cta: { label: 'View ticket', path: '/dashboard/support' } }).catch(() => undefined);
     return NextResponse.json({ ok: true }, { headers: H });
   } catch { return NextResponse.json({ error: 'The reply could not be sent.' }, { status: 503, headers: H }); }
 }

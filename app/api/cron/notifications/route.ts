@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/db/pool';
 import { isValidCronAuthorization } from '@/lib/security/cron';
-import { emailEscape, sendEmail, usd } from '@/lib/email';
+import { sendEmail, usd } from '@/lib/email';
 import { readWalletBalance } from '@/lib/orders/persistence';
 
 export const runtime = 'nodejs';
@@ -32,11 +32,11 @@ export async function POST(request: NextRequest) {
     const amount = usd(Number(tx.amount_minor));
     const copy = {
       deposit: { subject: `Deposit received: ${amount}`, heading: 'Your deposit was credited', body: `${amount} has been added to your getotp wallet.`, cta: { label: 'Buy a number', path: '/dashboard/buy' } },
-      refund: { subject: `Refund issued: ${amount}`, heading: 'Your order was refunded', body: `${amount} was returned to your wallet${tx.description ? ` (${emailEscape(tx.description)})` : ''}.`, cta: { label: 'View wallet', path: '/dashboard/wallet' } },
+      refund: { subject: `Refund issued: ${amount}`, heading: 'Your order was refunded', body: `${amount} was returned to your wallet${tx.description ? ` (${tx.description})` : ''}.`, cta: { label: 'View wallet', path: '/dashboard/wallet' } },
       referral: { subject: `You earned a ${amount} referral reward`, heading: 'Referral reward credited', body: `Someone you invited made their first deposit, so ${amount} was added to your wallet.`, cta: { label: 'View referrals', path: '/dashboard/referrals' } },
     }[tx.type as 'deposit' | 'refund' | 'referral'];
     try {
-      await sendEmail({ to: tx.email, subject: copy.subject, heading: copy.heading, paragraphs: [`Hello ${emailEscape(tx.name)},`, copy.body], cta: copy.cta });
+      await sendEmail({ to: tx.email, subject: copy.subject, heading: copy.heading, paragraphs: [`Hello ${tx.name},`, copy.body], cta: copy.cta });
       sent += 1;
     } catch { failed += 1; await pool.query('UPDATE wallet_transactions SET notified_at=NULL WHERE id=$1', [tx.id]).catch(() => undefined); }
   }
